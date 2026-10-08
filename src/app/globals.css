@@ -6,14 +6,15 @@
   --color-muted: #5d6275;
   --color-line: #e2e4ec;
 
-  --color-loom-50: #f0f0fb;
-  --color-loom-100: #e1e0f6;
-  --color-loom-200: #c4c1ee;
-  --color-loom-400: #7b75d2;
-  --color-loom-500: #4c45ae;
-  --color-loom-600: #2e2a85;
-  --color-loom-700: #25226c;
-  --color-loom-800: #1c1a52;
+  /* Brand blue sampled from the J-Ease logo (#1128a6 = loom-600) */
+  --color-loom-50: #eff2fd;
+  --color-loom-100: #dde3fb;
+  --color-loom-200: #bcc7f4;
+  --color-loom-400: #5d74de;
+  --color-loom-500: #2f48c6;
+  --color-loom-600: #1128a6;
+  --color-loom-700: #0d1f86;
+  --color-loom-800: #0a1865;
 
   --color-turmeric-50: #fdf6e6;
   --color-turmeric-100: #fbe9bd;
@@ -31,6 +32,7 @@
 
   --font-display: var(--font-bricolage);
   --font-sans: var(--font-instrument);
+  --font-brand: var(--font-montserrat);
 
   --radius-field: 10px;
   --radius-panel: 16px;

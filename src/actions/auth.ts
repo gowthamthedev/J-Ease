@@ -1,0 +1,48 @@
+"use server";
+
+import bcrypt from "bcryptjs";
+import { redirect } from "next/navigation";
+import { db } from "@/lib/db";
+import { endSession, isDemoMode, startSession } from "@/lib/session";
+import { firstIssue, loginSchema, safeNext, signupSchema, type FormState } from "@/lib/validators";
+
+export async function signup(_prev: FormState, formData: FormData): Promise<FormState> {
+  const parsed = signupSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: firstIssue(parsed.error) };
+  const { name, email, password } = parsed.data;
+
+  if (await db.user.findUnique({ where: { email } })) {
+    return { error: "That email already has an account. Log in instead." };
+  }
+  const user = await db.user.create({
+    data: { name, email, passwordHash: await bcrypt.hash(password, 10) },
+  });
+  await startSession(user.id);
+  redirect("/onboarding");
+}
+
+export async function login(_prev: FormState, formData: FormData): Promise<FormState> {
+  const parsed = loginSchema.safeParse({ email: formData.get("email"), password: formData.get("password") });
+  if (!parsed.success) return { error: firstIssue(parsed.error) };
+
+  const user = await db.user.findUnique({ where: { email: parsed.data.email } });
+  if (!user || !(await bcrypt.compare(parsed.data.password, user.passwordHash))) {
+    return { error: "Email or password is incorrect." };
+  }
+  await startSession(user.id);
+  redirect(user.onboarded ? safeNext(formData.get("next")) : "/onboarding");
+}
+
+export async function logout() {
+  await endSession();
+  redirect("/");
+}
+
+export async function loginAs(formData: FormData) {
+  if (!isDemoMode()) throw new Error("Demo login is turned off.");
+  const email = String(formData.get("email") ?? "");
+  const user = await db.user.findUnique({ where: { email }, select: { id: true } });
+  if (!user) throw new Error("That demo account does not exist. Run npm run db:reset.");
+  await startSession(user.id);
+  redirect(safeNext(formData.get("next")));
+}

@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
-import { Bricolage_Grotesque, Instrument_Sans } from "next/font/google";
+import { Bricolage_Grotesque, Instrument_Sans, Montserrat } from "next/font/google";
+import { Navbar } from "@/components/Navbar";
+import { Logo } from "@/components/Logo";
 import "./globals.css";
 
 const bricolage = Bricolage_Grotesque({
@@ -12,16 +14,38 @@ const instrument = Instrument_Sans({
   subsets: ["latin"],
 });
 
+// Only used for the "ease" wordmark, to match the brand logo.
+const montserrat = Montserrat({
+  variable: "--font-montserrat",
+  subsets: ["latin"],
+  weight: ["500", "700"],
+});
+
 export const metadata: Metadata = {
-  title: "J-Ease · Local skills, near you",
+  title: "J-Ease · Jobs Made Easy",
   description:
-    "Find people in Coimbatore who can teach, fix, design or help — matched by skill, distance, availability and trust.",
+    "Find people in Coimbatore who can teach, fix, design or help, matched by skill, distance, free time and trust.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${bricolage.variable} ${instrument.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col">{children}</body>
+    <html
+      lang="en"
+      className={`${bricolage.variable} ${instrument.variable} ${montserrat.variable} h-full antialiased`}
+    >
+      <body className="flex min-h-full flex-col">
+        <Navbar />
+        <div className="flex flex-1 flex-col">{children}</div>
+        <footer className="bg-loom-600 text-white">
+          <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-8 sm:px-6">
+            <Logo inverted withTagline />
+            <p className="max-w-sm text-sm text-white/80">
+              Connecting people in Coimbatore who need help with people nearby who can give it. Built for HACKNOVA
+              2026.
+            </p>
+          </div>
+        </footer>
+      </body>
     </html>
   );
 }

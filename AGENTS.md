@@ -15,6 +15,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - First-time DB: `npm run db:setup` (migrate deploy + seed). Reset demo data: `npm run db:reset` (seed only; works while `next dev` runs).
 - Never run `prisma migrate reset`/`migrate deploy` while `next dev` is running: the DB is in WAL mode and the schema engine hits "database is locked" (a failed reset truncated dev.db once). Stop the dev server first for schema changes.
 - Tune ranking with `npx tsx scripts/demo-ranking.ts` (expected order: Arjun > Karthik > Rohan > Divya).
+- Browser preview proxies 127.0.0.1:<port> → localhost:3000. `next.config.ts` (dev phase only) allows that origin for dev assets and Server Actions; without it every form (login, switcher) fails with "Invalid Server Actions request". Config changes need a dev server restart.
 - Dev server: stopping the shell does not kill the Next child process on Windows; use `taskkill //PID <npm pid> //F //T`. If Turbopack panics after a restart, delete `.next/dev`.
 - UI kit is hand-written in `src/components/ui/` (no shadcn); all code, copy and seed content are original. Plagiarism checks apply.
 - Pin new dependencies to versions published at least 7 days ago (`--save-exact`).

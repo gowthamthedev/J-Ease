@@ -77,8 +77,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <div className="max-w-sm">
                 <Logo inverted withTagline />
                 <p className="mt-4 text-sm text-white/80">
-                  Connecting people across Tamil Nadu who need help with people nearby who can give it. Built for
-                  HACKNOVA 2026.
+                  Connecting people across Tamil Nadu who need help with people nearby who can give it.
                 </p>
               </div>
               <div className="grid grid-cols-2 gap-8 sm:grid-cols-3">

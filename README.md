@@ -11,7 +11,7 @@ Requires Node.js 20 or newer.
 ```bash
 npm install
 cp .env.example .env        # then set SESSION_SECRET to a long random string
-npm run db:reset            # creates the SQLite database and loads demo data
+npm run db:setup            # creates the SQLite database and loads demo data
 npm run dev                 # http://localhost:3000
 ```
 
@@ -20,7 +20,9 @@ npm run dev                 # http://localhost:3000
 | Command | What it does |
 | --- | --- |
 | `npm run dev` | Starts the app in development mode |
-| `npm run db:reset` | Wipes the local database and reloads the demo data |
+| `npm run db:setup` | First run: applies migrations and loads the demo data |
+| `npm run db:reset` | Restores the demo data (safe while the dev server is running) |
+| `npx tsx scripts/demo-ranking.ts` | Prints the ranked matches for the showcase guitar request |
 | `npm run test` | Runs the unit tests (matching, reputation, availability, request flow) |
 | `npm run typecheck` | TypeScript check |
 | `npm run lint` | ESLint |

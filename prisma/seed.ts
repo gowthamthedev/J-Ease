@@ -3,6 +3,8 @@ import bcrypt from "bcryptjs";
 import { blocksToSlots } from "../src/lib/availability";
 import { findLocality } from "../src/lib/geo";
 import { REVIEW_TAGS } from "../src/lib/constants";
+import { nextWeekday } from "../src/lib/demoRequest";
+import { recomputeUserStats } from "../src/lib/stats";
 import { QUIZZES } from "./data/quizzes";
 import { SKILLS } from "./data/skills";
 import { DEMO_PASSWORD, USERS, emailFor, type UserSeed } from "./data/users";
@@ -63,14 +65,6 @@ function tagsFor(rating: number) {
   return shuffled.slice(0, count).join(",");
 }
 
-function nextWeekday(dow: number) {
-  const d = new Date();
-  d.setHours(0, 0, 0, 0);
-  const diff = (dow - d.getDay() + 7) % 7 || 7;
-  d.setDate(d.getDate() + diff);
-  return d;
-}
-
 async function clearAll() {
   await db.notification.deleteMany();
   await db.quizAttempt.deleteMany();
@@ -87,6 +81,9 @@ async function clearAll() {
 }
 
 async function main() {
+  // WAL avoids a full disk sync on every insert, which makes seeding much faster.
+  await db.$queryRawUnsafe("PRAGMA journal_mode = WAL");
+  await db.$queryRawUnsafe("PRAGMA synchronous = NORMAL");
   await clearAll();
 
   const skillIds = new Map<string, string>();
@@ -265,23 +262,8 @@ async function main() {
     await db.userSkill.update({ where: { id: row.userSkillId }, data: { endorsementCount: row._count._all } });
   }
 
-  // Cached reputation counters on each user.
-  for (const id of userIds.values()) {
-    const [agg, completed, accepted] = await Promise.all([
-      db.review.aggregate({ where: { revieweeId: id }, _avg: { rating: true }, _count: { _all: true } }),
-      db.serviceRequest.count({ where: { providerId: id, status: "COMPLETED" } }),
-      db.serviceRequest.count({ where: { providerId: id, acceptedAt: { not: null } } }),
-    ]);
-    await db.user.update({
-      where: { id },
-      data: {
-        ratingAvg: agg._avg.rating ?? 0,
-        ratingCount: agg._count._all,
-        completedCount: completed,
-        acceptedCount: accepted,
-      },
-    });
-  }
+  // Cached reputation counters and trust score on each user.
+  for (const id of userIds.values()) await recomputeUserStats(db, id);
 
   // Open requests waiting for providers (feeds provider recommendations).
   const openRequests: { seeker: string; slug: string; title: string; description: string; dow: number; start: number; budget?: number; urgency?: string }[] = [

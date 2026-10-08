@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { Search } from "lucide-react";
 import { CategoryIcon } from "@/components/CategoryIcon";
-import { ScoreMeter, type MeterPart } from "@/components/ScoreMeter";
+import { ScoreMeter } from "@/components/ScoreMeter";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { CATEGORIES } from "@/lib/constants";
 import { db } from "@/lib/db";
+import { findDemoMatches, meterParts, summaryReasons } from "@/lib/matchQuery";
 
 const EXAMPLE_SEARCHES = ["guitar lessons", "fan repair", "resume review", "maths tuition", "blouse stitching"];
 
@@ -18,21 +19,13 @@ const STEPS = [
   { title: "Rate each other", body: "Ratings and endorsements build each person's trust score." },
 ];
 
-// Illustrative example for the hero, shaped like a real match result.
-const weights = { skill: 0.3, proximity: 0.2, availability: 0.2, reputation: 0.2, verification: 0.05, price: 0.05 };
-const parts = (v: Record<keyof typeof weights, number>): MeterPart[] =>
-  (Object.keys(weights) as (keyof typeof weights)[]).map((k) => ({ key: k, label: k, value: v[k], weight: weights[k] }));
-const PREVIEW = [
-  { name: "Arjun Mohan", why: "1.2 km away · free Sat 10 am · 4.8★ from 21 reviews", score: 89, parts: parts({ skill: 0.92, proximity: 0.82, availability: 1, reputation: 0.86, verification: 1, price: 1 }) },
-  { name: "Karthik Sundaram", why: "8 km away · free Sat 10 am · ₹100 over budget", score: 70, parts: parts({ skill: 1, proximity: 0.27, availability: 1, reputation: 0.78, verification: 0.3, price: 0.67 }) },
-  { name: "Divya Narayanan", why: "400 m away · not free on Saturdays", score: 62, parts: parts({ skill: 0.84, proximity: 0.94, availability: 0, reputation: 0.72, verification: 0, price: 1 }) },
-];
-
 export default async function Home() {
-  const [providerCount, completedCount, skillRows] = await Promise.all([
+  const [providerCount, completedCount, skillRows, preview] = await Promise.all([
     db.user.count({ where: { skills: { some: {} } } }),
     db.serviceRequest.count({ where: { status: "COMPLETED" } }),
     db.userSkill.findMany({ select: { skill: { select: { category: true } } } }),
+    // The live engine ranking the showcase request, not a mock-up.
+    findDemoMatches(3),
   ]);
   const perCategory = new Map<string, number>();
   for (const row of skillRows) perCategory.set(row.skill.category, (perCategory.get(row.skill.category) ?? 0) + 1);
@@ -81,19 +74,21 @@ export default async function Home() {
         <div className="relative">
           <div className="absolute -inset-3 -z-10 rotate-2 rounded-[28px] bg-loom-600" aria-hidden />
           <div className="rounded-[var(--radius-panel)] border border-line bg-white p-5 shadow-xl">
-            <p className="text-sm text-muted">Example request</p>
+            <p className="text-sm text-muted">Live ranking for an example request</p>
             <p className="font-display text-lg font-semibold">Beginner guitar lessons, Saturday 10 am</p>
-            <p className="text-sm text-muted">Peelamedu · budget ₹300/hr</p>
+            <p className="text-sm text-muted">Near Peelamedu, budget ₹300/hr</p>
             <ol className="mt-5 flex flex-col gap-4">
-              {PREVIEW.map((m, i) => (
-                <li key={m.name} className="flex items-start gap-3">
-                  <span className="mt-2 w-4 text-sm font-semibold text-muted">{i + 1}</span>
-                  <Avatar name={m.name} />
-                  <div className="min-w-0 flex-1">
-                    <p className="font-semibold">{m.name}</p>
-                    <p className="truncate text-xs text-muted">{m.why}</p>
-                    <ScoreMeter parts={m.parts} score={m.score} className="mt-2" />
-                  </div>
+              {preview.map((m, i) => (
+                <li key={m.candidate.userId}>
+                  <Link href={`/providers/${m.candidate.userId}`} className="group flex items-start gap-3">
+                    <span className="mt-2 w-4 text-sm font-semibold text-muted">{i + 1}</span>
+                    <Avatar name={m.candidate.name} />
+                    <div className="min-w-0 flex-1">
+                      <p className="font-semibold group-hover:text-loom-600">{m.candidate.name}</p>
+                      <p className="truncate text-xs text-muted">{summaryReasons(m, 3).join(", ")}</p>
+                      <ScoreMeter parts={meterParts(m)} score={m.score} className="mt-2" />
+                    </div>
+                  </Link>
                 </li>
               ))}
             </ol>

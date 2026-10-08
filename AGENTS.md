@@ -12,7 +12,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 - Stack: Next.js 16.3 (App Router, Turbopack), React 19.2, Prisma 6 + SQLite, Tailwind 4, Vitest 4.
 - Verify after changes: `npm run typecheck`, `npm run lint`, `npm run test`, `npm run build`.
-- Reset demo data: `npm run db:reset` (wipes the local `prisma/dev.db` only).
+- First-time DB: `npm run db:setup` (migrate deploy + seed). Reset demo data: `npm run db:reset` (seed only; works while `next dev` runs).
+- Never run `prisma migrate reset`/`migrate deploy` while `next dev` is running: the DB is in WAL mode and the schema engine hits "database is locked" (a failed reset truncated dev.db once). Stop the dev server first for schema changes.
+- Tune ranking with `npx tsx scripts/demo-ranking.ts` (expected order: Arjun > Karthik > Rohan > Divya).
+- Dev server: stopping the shell does not kill the Next child process on Windows; use `taskkill //PID <npm pid> //F //T`. If Turbopack panics after a restart, delete `.next/dev`.
 - UI kit is hand-written in `src/components/ui/` (no shadcn); all code, copy and seed content are original. Plagiarism checks apply.
 - Pin new dependencies to versions published at least 7 days ago (`--save-exact`).
 - Theme tokens live in `src/app/globals.css` (`loom` = brand blue, #1128a6 is loom-600; `turmeric` accent, `leaf` green, `chili` red, `ink`/`muted`/`line`/`paper`).

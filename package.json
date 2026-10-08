@@ -14,6 +14,7 @@
     "seed": "tsx prisma/seed.ts",
     "db:setup": "prisma migrate deploy && tsx prisma/seed.ts",
     "db:reset": "tsx prisma/seed.ts",
+    "pg:schema": "node scripts/pg-schema.mjs",
     "prod:setup": "node scripts/prod.mjs setup",
     "prod:build": "node scripts/prod.mjs build",
     "prod:start": "node scripts/prod.mjs start",

@@ -9,7 +9,8 @@ import { SKILLS } from "./data/skills";
 const db = new PrismaClient();
 
 async function main() {
-  await db.$queryRawUnsafe("PRAGMA journal_mode = WAL");
+  // SQLite only (the laptop database). Postgres on Vercel needs nothing here.
+  if ((process.env.DATABASE_URL ?? "").startsWith("file:")) await db.$queryRawUnsafe("PRAGMA journal_mode = WAL");
 
   for (const s of SKILLS) {
     await db.skill.upsert({

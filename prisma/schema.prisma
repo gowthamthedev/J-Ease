@@ -1,0 +1,213 @@
+// J-Ease data model. SQLite has no native enums, so status-like columns are
+// plain strings validated in src/lib/constants.ts.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id             String   @id @default(cuid())
+  name           String
+  email          String   @unique
+  passwordHash   String
+  headline       String   @default("")
+  bio            String   @default("")
+  locality       String   @default("")
+  lat            Float    @default(11.0168)
+  lng            Float    @default(76.9558)
+  radiusKm       Float    @default(8)
+  mode           String   @default("BOTH") // IN_PERSON | ONLINE | BOTH
+  onboarded      Boolean  @default(false)
+  trustScore     Float    @default(0)
+  ratingAvg      Float    @default(0)
+  ratingCount    Int      @default(0)
+  completedCount Int      @default(0)
+  acceptedCount  Int      @default(0)
+  createdAt      DateTime @default(now())
+
+  skills           UserSkill[]
+  availability     Availability[]
+  requests         ServiceRequest[] @relation("SeekerRequests")
+  jobs             ServiceRequest[] @relation("ProviderJobs")
+  matches          Match[]
+  messages         Message[]
+  reviewsGiven     Review[]         @relation("ReviewsGiven")
+  reviewsReceived  Review[]         @relation("ReviewsReceived")
+  endorsementsMade Endorsement[]
+  notifications    Notification[]
+}
+
+model Skill {
+  id       String @id @default(cuid())
+  name     String
+  slug     String @unique
+  category String
+  synonyms String @default("") // comma separated search aliases
+
+  userSkills    UserSkill[]
+  requests      ServiceRequest[]
+  quizQuestions QuizQuestion[]
+}
+
+model UserSkill {
+  id               String    @id @default(cuid())
+  userId           String
+  skillId          String
+  level            Int       @default(3) // 1 beginner .. 5 expert
+  ratePerHour      Int       @default(0) // INR, 0 = free / exchange
+  yearsExp         Int       @default(0)
+  description      String    @default("")
+  quizPassed       Boolean   @default(false)
+  endorsementCount Int       @default(0)
+  verifiedAt       DateTime?
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  skill        Skill         @relation(fields: [skillId], references: [id], onDelete: Cascade)
+  endorsements Endorsement[]
+  quizAttempts QuizAttempt[]
+
+  @@unique([userId, skillId])
+}
+
+model Availability {
+  id        String @id @default(cuid())
+  userId    String
+  dayOfWeek Int // 0 = Sunday
+  startMin  Int // minutes from midnight
+  endMin    Int
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model ServiceRequest {
+  id            String    @id @default(cuid())
+  seekerId      String
+  skillId       String
+  providerId    String?
+  title         String
+  description   String    @default("")
+  locality      String    @default("")
+  lat           Float
+  lng           Float
+  mode          String    @default("IN_PERSON") // IN_PERSON | ONLINE
+  preferredDate DateTime?
+  startMin      Int?
+  durationMin   Int       @default(60)
+  budget        Int?
+  urgency       String    @default("NORMAL") // LOW | NORMAL | HIGH
+  status        String    @default("OPEN") // OPEN | ACCEPTED | AWAITING_CONFIRMATION | COMPLETED | CANCELLED
+  acceptedAt    DateTime?
+  completedAt   DateTime?
+  createdAt     DateTime  @default(now())
+
+  seeker       User          @relation("SeekerRequests", fields: [seekerId], references: [id], onDelete: Cascade)
+  provider     User?         @relation("ProviderJobs", fields: [providerId], references: [id])
+  skill        Skill         @relation(fields: [skillId], references: [id])
+  matches      Match[]
+  messages     Message[]
+  reviews      Review[]
+  endorsements Endorsement[]
+
+  @@index([status])
+}
+
+model Match {
+  id          String   @id @default(cuid())
+  requestId   String
+  providerId  String
+  score       Float
+  breakdown   String   @default("{}") // JSON snapshot of the score components
+  initiatedBy String // SEEKER | PROVIDER
+  status      String // INVITED | OFFERED | ACCEPTED | DECLINED | CLOSED
+  createdAt   DateTime @default(now())
+
+  request  ServiceRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  provider User           @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
+  @@unique([requestId, providerId])
+}
+
+model Message {
+  id        String   @id @default(cuid())
+  requestId String
+  senderId  String
+  body      String
+  createdAt DateTime @default(now())
+
+  request ServiceRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  sender  User           @relation(fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([requestId, createdAt])
+}
+
+model Review {
+  id         String   @id @default(cuid())
+  requestId  String
+  reviewerId String
+  revieweeId String
+  rating     Int
+  tags       String   @default("")
+  comment    String   @default("")
+  createdAt  DateTime @default(now())
+
+  request  ServiceRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  reviewer User           @relation("ReviewsGiven", fields: [reviewerId], references: [id], onDelete: Cascade)
+  reviewee User           @relation("ReviewsReceived", fields: [revieweeId], references: [id], onDelete: Cascade)
+
+  @@unique([requestId, reviewerId])
+  @@index([revieweeId])
+}
+
+model Endorsement {
+  id          String   @id @default(cuid())
+  userSkillId String
+  endorserId  String
+  requestId   String
+  createdAt   DateTime @default(now())
+
+  userSkill UserSkill      @relation(fields: [userSkillId], references: [id], onDelete: Cascade)
+  endorser  User           @relation(fields: [endorserId], references: [id], onDelete: Cascade)
+  request   ServiceRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@unique([userSkillId, endorserId])
+}
+
+model QuizQuestion {
+  id          String @id @default(cuid())
+  skillId     String
+  question    String
+  options     String // JSON string[]
+  answerIndex Int
+
+  skill Skill @relation(fields: [skillId], references: [id], onDelete: Cascade)
+}
+
+model QuizAttempt {
+  id          String   @id @default(cuid())
+  userSkillId String
+  score       Int
+  passed      Boolean
+  createdAt   DateTime @default(now())
+
+  userSkill UserSkill @relation(fields: [userSkillId], references: [id], onDelete: Cascade)
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  text      String
+  link      String   @default("/dashboard")
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, read])
+}

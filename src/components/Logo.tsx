@@ -17,9 +17,11 @@ export function LogoMark({ className, inverted = false }: { className?: string; 
 /** Mark followed by the lowercase "ease" wordmark, as in the brand logo. */
 export function Logo({ inverted = false, withTagline = false }: { inverted?: boolean; withTagline?: boolean }) {
   return (
-    <Link href="/" aria-label="J-Ease home" className="flex items-center gap-1.5">
+    <Link href="/" className="flex items-center gap-1.5">
+      {/* Real text (not aria-label) so the link name is "J-Ease home"; the drawn logo is decorative. */}
+      <span className="sr-only">J-Ease home</span>
       <LogoMark inverted={inverted} className={withTagline ? "size-12" : "size-8"} />
-      <span className="flex flex-col leading-none">
+      <span className="flex flex-col leading-none" aria-hidden>
         <span
           className={cn(
             "font-brand font-bold tracking-tight",

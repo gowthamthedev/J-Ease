@@ -82,7 +82,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               </div>
               <div className="grid grid-cols-2 gap-8 sm:grid-cols-3">
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-white/55">Product</p>
+                  <p className="text-xs font-semibold uppercase tracking-wide text-white/80">Product</p>
                   <ul className="mt-3 flex flex-col gap-2 text-sm text-white/85">
                     <li>
                       <Link href="/search" className="transition-colors hover:text-white">
@@ -102,7 +102,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                   </ul>
                 </div>
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-white/55">Legal</p>
+                  <p className="text-xs font-semibold uppercase tracking-wide text-white/80">Legal</p>
                   <ul className="mt-3 flex flex-col gap-2 text-sm text-white/85">
                     <li>
                       <Link href="/privacy" className="transition-colors hover:text-white">
@@ -122,7 +122,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                   </ul>
                 </div>
                 <div className="col-span-2 sm:col-span-1">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-white/55">Account</p>
+                  <p className="text-xs font-semibold uppercase tracking-wide text-white/80">Account</p>
                   <ul className="mt-3 flex flex-col gap-2 text-sm text-white/85">
                     <li>
                       <Link href="/login" className="transition-colors hover:text-white">

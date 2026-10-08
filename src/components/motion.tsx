@@ -40,7 +40,9 @@ export function CountUp({ value, locale = "en-IN", durationMs = 1200 }: { value:
   }, [value, durationMs]);
 
   return (
-    <span ref={ref} className="tabular-nums" aria-label={value.toLocaleString(locale)}>
+    <span ref={ref} className="tabular-nums">
+      {/* Screen readers get the final number once; the counting digits are visual only. */}
+      <span className="sr-only">{value.toLocaleString(locale)}</span>
       <span aria-hidden>{(shown ?? value).toLocaleString(locale)}</span>
     </span>
   );

@@ -5,12 +5,16 @@ import { HeroSearch } from "@/components/HeroSearch";
 import { HeroWistia } from "@/components/HeroWistia";
 import { CountUp, Reveal } from "@/components/motion";
 import { TrendChips } from "@/components/RecommendedSection";
+import { TypedHeadline } from "@/components/TypedHeadline";
 import { CATEGORIES } from "@/lib/constants";
 import { db } from "@/lib/db";
 import { findLocality } from "@/lib/geo";
 import { trendingNear } from "@/lib/recommend";
 import { getSkillDocs } from "@/lib/searchQuery";
 import { getCurrentUser } from "@/lib/session";
+
+/** The headline ending cycles through real things people ask for on J-Ease. */
+const HERO_PHRASES = ["fix that.", "fix your fan.", "teach guitar.", "tutor maths.", "stitch that."];
 
 const EXAMPLE_SEARCHES = ["guitar lessons", "fan repair", "resume review", "maths tuition", "blouse stitching"];
 
@@ -45,9 +49,11 @@ export default async function Home() {
     <main>
       <section className="relative z-20 mx-auto grid w-full max-w-6xl grid-cols-1 gap-12 px-4 pb-16 pt-14 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:pt-20">
         <div className="flex flex-col justify-center">
-          <h1 className="animate-rise font-display text-5xl font-extrabold leading-[1.02] text-ink sm:text-6xl" style={rise(0)}>
-            Someone two streets away can fix that.
-          </h1>
+          <TypedHeadline
+            lead="Someone two streets away can"
+            phrases={HERO_PHRASES}
+            className="animate-rise font-display text-[2.6rem] font-extrabold leading-[1.02] text-ink sm:text-6xl"
+          />
           <p className="mt-5 max-w-lg animate-rise text-lg text-muted" style={rise(1)}>
             J-Ease finds students and neighbours across Tamil Nadu who can teach, repair or build what you need,
             and ranks them by skill, distance, free time and trust.

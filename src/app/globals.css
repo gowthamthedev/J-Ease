@@ -654,3 +654,26 @@ wistia-player.hero-wistia:defined {
   60% { transform: rotate(-5deg); }
   75% { transform: rotate(2deg); }
 }
+
+/* ---------- Hero typing headline ---------- */
+/* Brand blue, the same colour as the logo (#1128a6; lighter blue in dark mode for contrast). */
+.typed-gradient {
+  color: var(--color-loom-600);
+}
+.typed-caret {
+  display: inline-block;
+  width: 0.06em;
+  height: 0.9em;
+  margin-left: 0.06em;
+  vertical-align: -0.08em;
+  border-radius: 2px;
+  background: var(--color-loom-600);
+  animation: caret-blink 1.05s steps(1, end) infinite;
+}
+.typed-caret--solid {
+  animation: none;
+}
+@keyframes caret-blink {
+  0%, 55% { opacity: 1; }
+  56%, 100% { opacity: 0; }
+}

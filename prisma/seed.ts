@@ -200,18 +200,20 @@ async function main() {
         createdAt: request.completedAt!,
       },
     });
-    if (rand() < 0.7) {
-      await db.review.create({
-        data: {
-          requestId: request.id,
-          reviewerId: userIds.get(provider.key)!,
-          revieweeId: userIds.get(seeker.key)!,
-          rating: rand() < 0.8 ? 5 : 4,
-          comment: pick(SEEKER_COMMENTS),
-          createdAt: request.completedAt!,
-        },
-      });
-    }
+    // Past jobs are fully reviewed both ways, so nobody starts the demo with stale
+    // "leave a review" reminders. The random draws are kept exactly as before so
+    // the rest of the generated history (and the demo ranking) doesn't shift.
+    const variedReply = rand() < 0.7;
+    await db.review.create({
+      data: {
+        requestId: request.id,
+        reviewerId: userIds.get(provider.key)!,
+        revieweeId: userIds.get(seeker.key)!,
+        rating: variedReply ? (rand() < 0.8 ? 5 : 4) : 5,
+        comment: variedReply ? pick(SEEKER_COMMENTS) : SEEKER_COMMENTS[2],
+        createdAt: request.completedAt!,
+      },
+    });
     const userSkillId = userSkillIds.get(`${provider.key}:${slug}`);
     if (rating === 5 && userSkillId && rand() < 0.4) {
       const exists = await db.endorsement.findUnique({

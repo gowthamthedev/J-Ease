@@ -18,7 +18,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Browser preview proxies 127.0.0.1:<port> → localhost:3000. `next.config.ts` (dev phase only) allows that origin for dev assets and Server Actions; without it every form (login, switcher) fails with "Invalid Server Actions request". Config changes need a dev server restart.
 - Teammates use the live dev server over the LAN: prefer writing a file in one go over many partial edits, since every intermediate save hot-reloads for them (broken JSX shows as errors in their browser).
 - Maps: `src/components/map/` (`AreaMap` wrapper with `ssr:false`, `MapCanvas` = react-leaflet, `types.ts` safe for server components). Pins are divIcons styled by `.jease-pin*` in globals.css.
-- Don't add a root `app/loading.tsx`: its Suspense boundary streams a 200 before `notFound()` runs, so 404 pages return 200. Loading skeletons live only on routes without `notFound()` (search, dashboard).
+- Don't add a root `app/loading.tsx`: its Suspense boundary streams a 200 before `notFound()` runs, so 404 pages return 200. The same applies to `redirect()` (it degrades to a meta refresh), so the loading skeleton lives only on `/search`, which has neither.
 - Visual checks: `node scripts/screenshots.mjs <outDir>` (headless Edge via CDP; `SHOTS` env var takes `[[name, path, {width,height,as,wait}]]`, `as` = demo email to log in).
 - Dev server: stopping the shell does not kill the Next child process on Windows; use `taskkill //PID <npm pid> //F //T`. If Turbopack panics after a restart, delete `.next/dev`.
 - UI kit is hand-written in `src/components/ui/` (no shadcn); all code, copy and seed content are original. Plagiarism checks apply.

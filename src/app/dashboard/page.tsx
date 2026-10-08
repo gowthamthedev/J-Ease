@@ -143,7 +143,7 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
         </div>
       </div>
 
-      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Panel className="flex items-center gap-4">
           <TrustScoreRing score={me.trustScore} size={64} />
           <div>

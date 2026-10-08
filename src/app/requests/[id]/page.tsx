@@ -238,7 +238,8 @@ export default async function RequestPage(props: PageProps<"/requests/[id]">) {
           {status === "COMPLETED" && (
             <StepHeader icon={<CircleCheck className="size-5 text-leaf-500" />}>Job completed</StepHeader>
           )}
-          {other && <PersonLine label={isSeeker ? "Provider" : "Requested by"} person={other} />}
+          {/* Providers already see the requester in the header above. */}
+          {isSeeker && other && <PersonLine label="Provider" person={other} />}
 
           <div className="mt-4 flex flex-wrap items-center gap-2">
             {status === "ACCEPTED" && isProvider && (

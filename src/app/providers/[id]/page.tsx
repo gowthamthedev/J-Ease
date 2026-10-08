@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { formatDistanceToNow } from "date-fns";
-import { CalendarCheck, MapPin, PartyPopper, Pencil, Route } from "lucide-react";
+import { BadgeCheck, CalendarCheck, MapPin, PartyPopper, Pencil, Route } from "lucide-react";
+import { quizSkillIds } from "@/lib/quiz";
 import { AvailabilityGrid } from "@/components/AvailabilityGrid";
 import { AreaMap } from "@/components/map/AreaMap";
 import { CategoryIcon } from "@/components/CategoryIcon";
@@ -37,6 +38,7 @@ export default async function ProviderPage(props: PageProps<"/providers/[id]">) 
   });
 
   const isSelf = viewer?.id === person.id;
+  const quizIds = isSelf ? await quizSkillIds() : new Set<string>();
   const distance = viewer && !isSelf ? distanceKm(viewer, person) : null;
   const firstName = person.name.split(" ")[0];
   const requestHref = (skillId?: string) =>
@@ -127,6 +129,11 @@ export default async function ProviderPage(props: PageProps<"/providers/[id]">) 
                     {!isSelf && (
                       <LinkButton href={requestHref(s.skillId)} variant="secondary" size="sm">
                         Request
+                      </LinkButton>
+                    )}
+                    {isSelf && !s.quizPassed && quizIds.has(s.skillId) && (
+                      <LinkButton href={`/verify/${s.id}`} variant="secondary" size="sm">
+                        <BadgeCheck className="size-4" /> Take quiz
                       </LinkButton>
                     )}
                   </li>

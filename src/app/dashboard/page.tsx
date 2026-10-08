@@ -10,6 +10,7 @@ import { Panel } from "@/components/ui/Panel";
 import { Tabs } from "@/components/ui/Tabs";
 import { STATUS_LABELS, type RequestStatus } from "@/lib/constants";
 import { db } from "@/lib/db";
+import { quizSkillIds } from "@/lib/quiz";
 import { jobsAwaitingMyReview } from "@/lib/requests";
 import { requireUser } from "@/lib/session";
 
@@ -60,12 +61,21 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
     }),
     jobsAwaitingMyReview(user.id),
   ]);
+  const quizIds = await quizSkillIds();
+  const unverified = (
+    await db.userSkill.findMany({ where: { userId: user.id, quizPassed: false }, include: { skill: true } })
+  ).filter((s) => quizIds.has(s.skillId));
 
   const toConfirm = myRequests.filter((r) => r.status === "AWAITING_CONFIRMATION");
   const todo = [
     ...invites.map((m) => ({ href: `/requests/${m.requestId}`, text: `${m.request.seeker.name} invited you: “${m.request.title}”`, cta: "Respond" })),
     ...toConfirm.map((r) => ({ href: `/requests/${r.id}`, text: `${r.provider?.name ?? "Your provider"} finished “${r.title}”`, cta: "Confirm" })),
     ...unreviewed.map((r) => ({ href: `/requests/${r.id}`, text: `Leave a review for “${r.title}”`, cta: "Review" })),
+    ...unverified.map((s) => ({
+      href: `/verify/${s.id}`,
+      text: `Get verified in ${s.skill.name} to rank higher in matches`,
+      cta: "Take quiz",
+    })),
   ];
 
   const activeTab = tab === "jobs" || tab === "requests" ? tab : invites.length > 0 || (me._count.skills > 0 && myRequests.length === 0) ? "jobs" : "requests";

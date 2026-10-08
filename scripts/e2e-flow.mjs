@@ -29,8 +29,8 @@ class Client {
     const res = await this.req(p, body ? { method, body: JSON.stringify(body), headers: { "content-type": "application/json" } } : { method });
     return { status: res.status, body: await res.json().catch(() => ({})) };
   }
-  async submit(path, marker, fields = {}) {
-    const html = await this.html(path);
+  async submit(path, marker, fields = {}, pageHtml) {
+    const html = pageHtml ?? (await this.html(path));
     const form = html.split("<form").slice(1).map((f) => f.split("</form>")[0]).find((f) => f.includes(marker));
     if (!form) return null;
     const fd = new FormData();
@@ -137,6 +137,31 @@ check(`notifications created (${notes.length})`, notes.length >= 5);
 
 const dash = await arjun.html("/dashboard?tab=jobs");
 check("Arjun's dashboard lists the job as completed", dash.includes("Beginner guitar lessons") && dash.includes("Completed"));
+
+// Skill verification quiz
+async function takeQuiz(client, userSkillId, pickAnswer) {
+  const path = `/verify/${userSkillId}`;
+  const html = await client.html(path);
+  const ids = [...html.matchAll(/name="questionId" value="([^"]+)"/g)].map((m) => m[1]);
+  const key = await db.quizQuestion.findMany({ where: { id: { in: ids } } });
+  const fields = Object.fromEntries(ids.map((id) => [`answer_${id}`, String(pickAnswer(key.find((k) => k.id === id)))]));
+  // Submit the same page we read: every page load draws a fresh random set of questions.
+  if (ids.length) await client.submit(path, 'name="userSkillId"', fields, html);
+  return ids.length;
+}
+const photo = await db.userSkill.findFirst({ where: { userId: arjunRow.id, skill: { slug: "photography" } } });
+const python = await db.userSkill.findFirst({ where: { userId: arjunRow.id, skill: { slug: "python" } } });
+check("other users can't open someone's quiz", (await priya.req(`/verify/${photo.id}`)).status === 404);
+const trustPreQuiz = (await db.user.findUnique({ where: { id: arjunRow.id } })).trustScore;
+const asked = await takeQuiz(arjun, photo.id, (q) => q.answerIndex);
+const photoAfter = await db.userSkill.findUnique({ where: { id: photo.id } });
+check(`Arjun passes the Photography quiz (${asked} questions)`, asked === 5 && photoAfter.quizPassed);
+const trustPostQuiz = (await db.user.findUnique({ where: { id: arjunRow.id } })).trustScore;
+check(`quiz pass raises trust (${trustPreQuiz} → ${trustPostQuiz})`, trustPostQuiz > trustPreQuiz);
+await takeQuiz(arjun, python.id, (q) => (q.answerIndex + 1) % 4);
+const failed = await db.quizAttempt.findFirst({ where: { userSkillId: python.id }, orderBy: { createdAt: "desc" } });
+check("all-wrong Python attempt is recorded as failed", failed && !failed.passed && failed.score === 0);
+check("retry is blocked during the cooldown", (await arjun.html(`/verify/${python.id}`)).includes("try again in about"));
 
 console.log(failures ? `\n${failures} FAILED` : "\nALL PASSED");
 await db.$disconnect();

@@ -2,6 +2,7 @@ import { format } from "date-fns";
 import { RequestForm } from "@/components/RequestForm";
 import { Avatar } from "@/components/ui/Avatar";
 import { db } from "@/lib/db";
+import { getSkillDocs } from "@/lib/searchQuery";
 import { requireUser } from "@/lib/session";
 
 export default async function NewRequestPage(props: PageProps<"/requests/new">) {
@@ -12,7 +13,7 @@ export default async function NewRequestPage(props: PageProps<"/requests/new">) 
   const user = await requireUser(`/requests/new?${new URLSearchParams({ skill: skillParam, provider: providerParam })}`);
 
   const [skills, provider] = await Promise.all([
-    db.skill.findMany({ select: { id: true, name: true, category: true }, orderBy: [{ category: "asc" }, { name: "asc" }] }),
+    getSkillDocs(),
     providerParam && providerParam !== user.id
       ? db.user.findUnique({ where: { id: providerParam }, select: { id: true, name: true, headline: true, avatarVersion: true } })
       : null,

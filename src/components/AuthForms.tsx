@@ -5,6 +5,7 @@ import { useActionState } from "react";
 import { MailCheck } from "lucide-react";
 import { login, signup } from "@/actions/auth";
 import { requestPasswordReset, resetPassword } from "@/actions/passwordReset";
+import { AuthDivider, GoogleSignInButton } from "@/components/GoogleSignInButton";
 import { Button } from "@/components/ui/Button";
 import { Field, Input } from "@/components/ui/Field";
 import { PasswordInput } from "@/components/ui/PasswordInput";
@@ -18,60 +19,100 @@ function FormError({ message }: { message?: string }) {
   );
 }
 
-export function LoginForm({ next }: { next?: string }) {
+const GOOGLE_ERRORS: Record<string, string> = {
+  "google-off": "Google sign-in is not configured yet. Use email for now.",
+  "google-denied": "Google sign-in was cancelled.",
+  "google-failed": "Google sign-in failed. Try again or use email.",
+  "google-state": "Google sign-in expired. Try Continue with Google again.",
+  "google-unverified": "Verify your Google email, then try again.",
+};
+
+export function LoginForm({ next, googleEnabled = false, googleError }: { next?: string; googleEnabled?: boolean; googleError?: string }) {
   const [state, action, pending] = useActionState(login, undefined);
+  const banner = googleError ? GOOGLE_ERRORS[googleError] || GOOGLE_ERRORS["google-failed"] : state?.error;
+
   return (
-    <form action={action} className="flex flex-col gap-4">
-      <input type="hidden" name="next" value={next ?? ""} />
-      <FormError message={state?.error} />
-      <Field label="Email" htmlFor="email">
-        <Input id="email" name="email" type="email" autoComplete="email" required />
-      </Field>
-      <div>
-        <Field label="Password" htmlFor="password">
-          <PasswordInput id="password" name="password" autoComplete="current-password" required />
+    <div className="flex flex-col gap-4">
+      <FormError message={banner} />
+      {googleEnabled && (
+        <>
+          <GoogleSignInButton next={next} />
+          <AuthDivider />
+        </>
+      )}
+      <form action={action} className="flex flex-col gap-4">
+        <input type="hidden" name="next" value={next ?? ""} />
+        <Field label="Email" htmlFor="email">
+          <Input id="email" name="email" type="email" autoComplete="email" inputMode="email" required autoFocus />
         </Field>
-        <Link href="/forgot-password" className="mt-1.5 inline-block text-sm font-medium text-loom-600 hover:underline">
-          Forgot password?
-        </Link>
-      </div>
-      <Button type="submit" size="lg" disabled={pending}>
-        {pending ? "Logging in…" : "Log in"}
-      </Button>
+        <div>
+          <div className="mb-1.5 flex items-center justify-between gap-2">
+            <label htmlFor="password" className="text-sm font-medium text-ink">
+              Password
+            </label>
+            <Link href="/forgot-password" className="text-sm font-medium text-loom-600 hover:underline">
+              Forgot?
+            </Link>
+          </div>
+          <PasswordInput id="password" name="password" autoComplete="current-password" required />
+        </div>
+        <Button type="submit" size="lg" disabled={pending}>
+          {pending ? "Logging in…" : "Log in with email"}
+        </Button>
+      </form>
       <p className="text-center text-sm text-muted">
         New here?{" "}
         <Link href="/signup" className="font-semibold text-loom-600 hover:underline">
           Create an account
         </Link>
       </p>
-    </form>
+    </div>
   );
 }
 
-export function SignupForm() {
+export function SignupForm({ googleEnabled = false }: { googleEnabled?: boolean }) {
   const [state, action, pending] = useActionState(signup, undefined);
   return (
-    <form action={action} className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4">
       <FormError message={state?.error} />
-      <Field label="Full name" htmlFor="name">
-        <Input id="name" name="name" autoComplete="name" required />
-      </Field>
-      <Field label="Email" htmlFor="email">
-        <Input id="email" name="email" type="email" autoComplete="email" required />
-      </Field>
-      <Field label="Password" htmlFor="password" hint="At least 6 characters.">
-        <PasswordInput id="password" name="password" autoComplete="new-password" minLength={6} required />
-      </Field>
-      <Button type="submit" size="lg" disabled={pending}>
-        {pending ? "Creating account…" : "Create account"}
-      </Button>
+      {googleEnabled && (
+        <>
+          <GoogleSignInButton label="Continue with Google" />
+          <AuthDivider label="or sign up with email" />
+        </>
+      )}
+      <form action={action} className="flex flex-col gap-4">
+        <Field label="Full name" htmlFor="name">
+          <Input id="name" name="name" autoComplete="name" required autoFocus={!googleEnabled} />
+        </Field>
+        <Field label="Email" htmlFor="email">
+          <Input id="email" name="email" type="email" autoComplete="email" inputMode="email" required />
+        </Field>
+        <Field label="Password" htmlFor="password" hint="At least 6 characters.">
+          <PasswordInput id="password" name="password" autoComplete="new-password" minLength={6} required />
+        </Field>
+        <Button type="submit" size="lg" disabled={pending}>
+          {pending ? "Creating account…" : "Create account"}
+        </Button>
+        <p className="text-center text-xs text-muted">
+          By continuing you agree to our{" "}
+          <Link href="/terms" className="font-medium text-loom-600 hover:underline">
+            Terms
+          </Link>{" "}
+          and{" "}
+          <Link href="/privacy" className="font-medium text-loom-600 hover:underline">
+            Privacy Policy
+          </Link>
+          .
+        </p>
+      </form>
       <p className="text-center text-sm text-muted">
         Already have an account?{" "}
         <Link href="/login" className="font-semibold text-loom-600 hover:underline">
           Log in
         </Link>
       </p>
-    </form>
+    </div>
   );
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseSearchParams, resolveSkills, type SkillDoc } from "@/lib/search";
+import { parseSearchParams, resolveSkills, suggestSkills, type SkillDoc } from "@/lib/search";
 import { SKILLS } from "../prisma/data/skills";
 
 const docs: SkillDoc[] = SKILLS.map((s) => ({ id: s.slug, name: s.name, category: s.category, synonyms: s.synonyms }));
@@ -23,6 +23,15 @@ describe("resolveSkills", () => {
   it("returns nothing for empty or nonsense queries", () => {
     expect(resolveSkills("", docs)).toEqual([]);
     expect(resolveSkills("zzqx", docs)).toEqual([]);
+  });
+});
+
+describe("suggestSkills", () => {
+  it("lists catalog matches as the person types", () => {
+    expect(suggestSkills("", docs)).toEqual([]);
+    expect(suggestSkills("g", docs).map((s) => s.id)).toContain("guitar");
+    expect(suggestSkills("fan", docs)[0]?.id).toBe("electrical");
+    expect(suggestSkills("resume", docs)[0]?.id).toBe("resume-review");
   });
 });
 

@@ -38,3 +38,7 @@ npm-debug.log*
 
 # /brag launch-video outputs (large renders stay local)
 /brag-output*/
+
+# Local tools and scratch files
+/tools/
+/shadow-check.db

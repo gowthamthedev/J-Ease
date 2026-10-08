@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { AuthShell } from "@/components/AuthShell";
 import { SignupForm } from "@/components/AuthForms";
+import { googleConfigured } from "@/lib/googleAuth";
 import { getCurrentUser } from "@/lib/session";
 
 export default async function SignupPage() {
@@ -8,9 +9,9 @@ export default async function SignupPage() {
   return (
     <AuthShell
       title="Join J-Ease"
-      subtitle="One account lets you ask for help and offer your own skills to people nearby."
+      subtitle="Continue with Google in one tap, or create an email account. Then set up your area and skills."
     >
-      <SignupForm />
+      <SignupForm googleEnabled={googleConfigured()} />
     </AuthShell>
   );
 }

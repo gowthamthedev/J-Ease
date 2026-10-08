@@ -19,7 +19,7 @@ export function ThemeSync() {
 
 /** Light / Dark / Auto segmented control with a sliding highlight. */
 export function ThemeToggle() {
-  const pref = useSyncExternalStore(subscribeTheme, getThemePref, () => "system" as ThemePref);
+  const pref = useSyncExternalStore(subscribeTheme, getThemePref, () => "light" as ThemePref);
   const index = OPTIONS.findIndex((o) => o.value === pref);
 
   return (

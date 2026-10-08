@@ -4,9 +4,8 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 /**
- * A thin woven progress strip at the top of the page during navigation. It starts on
- * internal link clicks and form submissions, creeps forward while the next page loads,
- * and completes when the URL changes.
+ * Thin top progress strip during client navigations — starts on internal link
+ * clicks / form submits, completes when the URL changes.
  */
 export function RouteProgress() {
   const pathname = usePathname();
@@ -22,33 +21,44 @@ export function RouteProgress() {
   };
 
   useEffect(() => {
-    const start = () => {
-      if (active.current) return;
-      active.current = true;
-      clear();
-      setVisible(true);
-      setProgress(0.08);
-      [0.3, 0.55, 0.72, 0.84, 0.9].forEach((p, i) => timers.current.push(setTimeout(() => setProgress(p), 180 + i * 450)));
-      // Never hang: finish after 12 s even if nothing changed (e.g. a download link).
-      timers.current.push(setTimeout(() => finish(), 12000));
-    };
     const finish = () => {
       if (!active.current) return;
       active.current = false;
       clear();
       setProgress(1);
-      timers.current.push(setTimeout(() => setVisible(false), 380));
-      timers.current.push(setTimeout(() => setProgress(0), 760));
+      timers.current.push(setTimeout(() => setVisible(false), 220));
+      timers.current.push(setTimeout(() => setProgress(0), 480));
     };
+
+    const start = () => {
+      if (active.current) return;
+      active.current = true;
+      clear();
+      setVisible(true);
+      setProgress(0.12);
+      [0.35, 0.58, 0.72, 0.82, 0.9].forEach((p, i) => {
+        timers.current.push(setTimeout(() => setProgress(p), 120 + i * 320));
+      });
+      timers.current.push(setTimeout(finish, 10000));
+    };
+
     (window as unknown as { __jeaseFinishProgress?: () => void }).__jeaseFinishProgress = finish;
 
     const onClick = (e: MouseEvent) => {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       const a = (e.target as Element).closest?.("a");
       if (!a || a.target === "_blank" || a.hasAttribute("download")) return;
-      const url = new URL(a.href, location.href);
+      const href = a.getAttribute("href");
+      if (!href || href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("tel:")) return;
+      let url: URL;
+      try {
+        url = new URL(a.href, location.href);
+      } catch {
+        return;
+      }
       if (url.origin !== location.origin) return;
-      if (url.pathname === location.pathname && url.search === location.search) return; // same page or #hash
+      if (url.pathname.startsWith("/api/")) return; // OAuth + other redirects — full navigation
+      if (url.pathname === location.pathname && url.search === location.search) return;
       start();
     };
     const onSubmit = (e: SubmitEvent) => {
@@ -63,14 +73,16 @@ export function RouteProgress() {
     };
   }, []);
 
-  // The URL changed: the new page is here.
   useEffect(() => {
     (window as unknown as { __jeaseFinishProgress?: () => void }).__jeaseFinishProgress?.();
   }, [pathname, search]);
 
   return (
     <div className="route-progress" aria-hidden>
-      <div className="route-progress__bar" style={{ transform: `scaleX(${progress})`, opacity: visible ? 1 : 0 }} />
+      <div
+        className="route-progress__bar"
+        style={{ transform: `scaleX(${progress})`, opacity: visible ? 1 : 0 }}
+      />
     </div>
   );
 }

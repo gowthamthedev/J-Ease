@@ -2,18 +2,19 @@ export type ThemePref = "light" | "dark" | "system";
 
 const KEY = "jease-theme";
 const EVENT = "jease-theme-change";
+const DEFAULT_PREF: ThemePref = "light";
 
 /**
- * Runs inline in <head> before first paint: applies the saved theme (so there's no
- * flash of the wrong colours) and marks the splash as seen after the first visit
- * in this browser session.
+ * Runs inline in <head> before first paint: applies the saved theme (no FOUC).
+ * Splash timing is owned by Splash.tsx on every full load.
  */
-export const THEME_BOOT_SCRIPT = `(function(){try{var p=localStorage.getItem("${KEY}")||"system";var d=p==="dark"||(p==="system"&&matchMedia("(prefers-color-scheme: dark)").matches);var c=document.documentElement.classList;if(d)c.add("dark");if(sessionStorage.getItem("jease-splash"))c.add("splash-seen");else sessionStorage.setItem("jease-splash","1")}catch(e){}})()`;
+export const THEME_BOOT_SCRIPT = `(function(){try{var p=localStorage.getItem("${KEY}")||"${DEFAULT_PREF}";var d=p==="dark"||(p==="system"&&matchMedia("(prefers-color-scheme: dark)").matches);var c=document.documentElement.classList;if(d)c.add("dark");else c.remove("dark");c.remove("splash-seen");c.remove("app-ready");try{sessionStorage.removeItem("jease-splash")}catch(x){}}catch(e){}})()`;
 
 export function getThemePref(): ThemePref {
-  if (typeof window === "undefined") return "system";
+  if (typeof window === "undefined") return DEFAULT_PREF;
   const v = localStorage.getItem(KEY);
-  return v === "light" || v === "dark" ? v : "system";
+  if (v === "light" || v === "dark" || v === "system") return v;
+  return DEFAULT_PREF;
 }
 
 export function applyTheme(pref: ThemePref = getThemePref()) {
@@ -22,8 +23,7 @@ export function applyTheme(pref: ThemePref = getThemePref()) {
 }
 
 export function setThemePref(pref: ThemePref) {
-  if (pref === "system") localStorage.removeItem(KEY);
-  else localStorage.setItem(KEY, pref);
+  localStorage.setItem(KEY, pref);
   applyTheme(pref);
   window.dispatchEvent(new Event(EVENT));
 }

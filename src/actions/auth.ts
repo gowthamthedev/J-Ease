@@ -42,7 +42,15 @@ export async function login(_prev: FormState, formData: FormData): Promise<FormS
   if (wait) return { error: waitMessage(wait) };
 
   const user = await db.user.findUnique({ where: { email: parsed.data.email } });
-  if (!user || !(await bcrypt.compare(parsed.data.password, user.passwordHash))) {
+  if (!user) {
+    hit(emailKey, FAILED_LOGINS_PER_EMAIL, LOGIN_WINDOW_MS);
+    hit(ipKey, FAILED_LOGINS_PER_IP, LOGIN_WINDOW_MS);
+    return { error: "Email or password is incorrect." };
+  }
+  if (!user.passwordHash) {
+    return { error: "This account uses Google. Tap Continue with Google instead." };
+  }
+  if (!(await bcrypt.compare(parsed.data.password, user.passwordHash))) {
     hit(emailKey, FAILED_LOGINS_PER_EMAIL, LOGIN_WINDOW_MS);
     hit(ipKey, FAILED_LOGINS_PER_IP, LOGIN_WINDOW_MS);
     return { error: "Email or password is incorrect." };

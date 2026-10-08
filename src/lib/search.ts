@@ -98,6 +98,37 @@ export function resolveSkills(query: string, skills: SkillDoc[]): { skill: Skill
   return ranked.slice(0, 4);
 }
 
+/**
+ * Live typeahead for the hero (and similar) search box. Looser than resolveSkills —
+ * shows a browsable list of catalog skills as the person types.
+ */
+export function suggestSkills(query: string, skills: SkillDoc[], limit = 8): SkillDoc[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return [];
+
+  if (q.length === 1) {
+    return skills
+      .filter((s) => s.name.toLowerCase().startsWith(q) || s.category.toLowerCase().startsWith(q))
+      .slice(0, limit);
+  }
+
+  const fuse = new Fuse(skills, {
+    keys: [
+      { name: "name", weight: 0.55 },
+      { name: "synonyms", weight: 0.35 },
+      { name: "category", weight: 0.1 },
+    ],
+    includeScore: true,
+    ignoreLocation: true,
+    threshold: 0.42,
+  });
+
+  return fuse
+    .search(q)
+    .slice(0, limit)
+    .map((hit) => hit.item);
+}
+
 export function applySearchFilters(results: MatchResult[], f: SearchFilters): MatchResult[] {
   const filtered = results.filter(({ candidate: c }) => {
     if (f.minRating > 0 && (c.ratingCount === 0 || c.ratingAvg < f.minRating)) return false;

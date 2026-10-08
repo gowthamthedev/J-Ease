@@ -1,15 +1,15 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
-import { Search } from "lucide-react";
 import { CategoryIcon } from "@/components/CategoryIcon";
-import { HeroPanel } from "@/components/HeroPanel";
+import { HeroSearch } from "@/components/HeroSearch";
+import { HeroWistia } from "@/components/HeroWistia";
 import { CountUp, Reveal } from "@/components/motion";
 import { TrendChips } from "@/components/RecommendedSection";
-import { Button } from "@/components/ui/Button";
 import { CATEGORIES } from "@/lib/constants";
 import { db } from "@/lib/db";
 import { findLocality } from "@/lib/geo";
 import { trendingNear } from "@/lib/recommend";
+import { getSkillDocs } from "@/lib/searchQuery";
 import { getCurrentUser } from "@/lib/session";
 
 const EXAMPLE_SEARCHES = ["guitar lessons", "fan repair", "resume review", "maths tuition", "blouse stitching"];
@@ -30,19 +30,20 @@ export default async function Home() {
   const viewer = await getCurrentUser();
   const trendOrigin = viewer?.locality ? viewer : findLocality("Gandhipuram")!;
   const trendArea = viewer?.locality || "Coimbatore";
-  const [memberCount, providerCount, completedCount, skillRows, trending] = await Promise.all([
+  const [memberCount, providerCount, completedCount, skillRows, trending, catalog] = await Promise.all([
     db.user.count({ where: { onboarded: true } }),
     db.user.count({ where: { skills: { some: {} } } }),
     db.serviceRequest.count({ where: { status: "COMPLETED" } }),
     db.userSkill.findMany({ select: { skill: { select: { category: true } } } }),
     trendingNear(trendOrigin),
+    getSkillDocs(),
   ]);
   const perCategory = new Map<string, number>();
   for (const row of skillRows) perCategory.set(row.skill.category, (perCategory.get(row.skill.category) ?? 0) + 1);
 
   return (
     <main>
-      <section className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-12 px-4 pb-16 pt-14 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:pt-20">
+      <section className="relative z-20 mx-auto grid w-full max-w-6xl grid-cols-1 gap-12 px-4 pb-16 pt-14 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:pt-20">
         <div className="flex flex-col justify-center">
           <h1 className="animate-rise font-display text-5xl font-extrabold leading-[1.02] text-ink sm:text-6xl" style={rise(0)}>
             Someone two streets away can fix that.
@@ -51,24 +52,11 @@ export default async function Home() {
             J-Ease finds students and neighbours across Tamil Nadu who can teach, repair or build what you need,
             and ranks them by skill, distance, free time and trust.
           </p>
-          <form action="/search" className="mt-8 flex max-w-lg animate-rise gap-2" style={rise(2)}>
-            <label htmlFor="hero-q" className="sr-only">
-              What do you need help with?
-            </label>
-            <div className="group relative flex-1">
-              <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted transition-colors group-focus-within:text-loom-600" />
-              <input
-                id="hero-q"
-                name="q"
-                placeholder="What do you need help with?"
-                className="h-12 w-full rounded-[var(--radius-field)] border border-line bg-surface pl-10 pr-3 text-base shadow-[0_1px_2px_rgb(16_20_50/0.05),0_10px_30px_-18px_rgb(17_40_166/0.35)] transition-[border-color,box-shadow] duration-200 hover:border-loom-200 focus:border-loom-400 focus:outline-none focus:ring-4 focus:ring-loom-100"
-              />
-            </div>
-            <Button type="submit" size="lg">
-              Search
-            </Button>
-          </form>
-          <div className="mt-4 flex animate-rise flex-wrap gap-2 text-sm" style={rise(3)}>
+          <HeroSearch skills={catalog} />
+          <div
+            className="relative z-0 mt-4 flex animate-rise flex-wrap gap-2 text-sm transition-opacity duration-200 peer-data-[suggesting=true]:pointer-events-none peer-data-[suggesting=true]:opacity-25"
+            style={rise(3)}
+          >
             {EXAMPLE_SEARCHES.map((q) => (
               <Link
                 key={q}
@@ -81,10 +69,10 @@ export default async function Home() {
           </div>
         </div>
 
-        <HeroPanel loggedIn={!!viewer} />
+        <HeroWistia />
       </section>
 
-      <section className="border-y border-line bg-surface/80 backdrop-blur">
+      <section className="relative z-0 border-y border-line bg-surface/80 backdrop-blur">
         <div className="mx-auto grid w-full max-w-6xl grid-cols-2 divide-line px-4 sm:grid-cols-4 sm:divide-x sm:px-6">
           {[
             { n: memberCount, label: "people on J-Ease" },

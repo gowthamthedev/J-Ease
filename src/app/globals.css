@@ -50,7 +50,7 @@
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --ease-in-quick: cubic-bezier(0.4, 0, 1, 1);
 
-  --animate-page-in: page-in 420ms var(--ease-out-soft) both;
+  --animate-page-in: page-in 280ms var(--ease-out-soft) both;
   --animate-rise: rise 520ms var(--ease-out-soft) both;
   --animate-pop-in: pop-in 220ms var(--ease-out-soft) both;
   --animate-badge-pop: badge-pop 420ms var(--ease-spring) both;
@@ -139,6 +139,8 @@ html {
 }
 
 body {
+  /* Keeps fixed z-index:-1 threads above the paper fill (otherwise they vanish). */
+  isolation: isolate;
   overflow-x: clip;
   background: var(--color-paper);
   color: var(--color-ink);
@@ -310,31 +312,54 @@ h3 {
   z-index: -1;
   pointer-events: none;
   overflow: hidden;
-  contain: strict;
 }
 .threads::after {
-  /* Fades the threads out toward the middle so content stays calm. */
+  /* Soft centre calm — edges keep a little loom motion. */
   content: "";
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse 70% 60% at 50% 45%, var(--color-paper) 35%, transparent 100%);
-  opacity: 0.85;
+  background:
+    radial-gradient(ellipse 55% 50% at 50% 42%, var(--color-paper) 0%, transparent 72%),
+    linear-gradient(180deg, color-mix(in oklab, var(--color-paper) 55%, transparent) 0%, transparent 18%, transparent 82%, color-mix(in oklab, var(--color-paper) 70%, transparent) 100%);
+  pointer-events: none;
 }
-.threads svg {
+.threads__field {
   position: absolute;
-  inset: -10% -20%;
-  width: 140%;
-  height: 120%;
+  inset: -8% -12%;
+  width: 124%;
+  height: 116%;
+  animation: thread-drift 36s ease-in-out infinite alternate;
+}
+.threads__weft {
+  animation: thread-drift-cross 48s ease-in-out infinite alternate;
+  transform-origin: 50% 50%;
 }
 .thread {
   fill: none;
   stroke-linecap: round;
-  stroke-dasharray: 2 18 160 40;
-  animation:
-    thread-flow var(--dur, 38s) linear infinite,
-    thread-sway var(--sway, 24s) ease-in-out infinite alternate;
+  stroke-linejoin: round;
+  /* Dash period = 220; animate 2 periods for a seamless loop. */
+  stroke-dasharray: 6 14 140 60;
+  animation: thread-flow var(--dur, 42s) linear infinite;
   animation-delay: var(--delay, 0s);
-  opacity: var(--o, 0.5);
+  opacity: var(--o, 0.32);
+}
+/* Phones: quieter, cheaper motion so cold load stays snappy. */
+@media (max-width: 640px) {
+  .threads__field,
+  .threads__weft {
+    animation: none;
+  }
+  .thread {
+    animation: none;
+    opacity: calc(var(--o, 0.32) * 0.55);
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (min-width: 641px) {
+  .threads__field,
+  .threads__weft {
+    will-change: transform;
+  }
 }
 .thread--loom {
   stroke: var(--color-loom-400);
@@ -343,93 +368,117 @@ h3 {
   stroke: var(--color-turmeric-500);
 }
 .dark .thread {
-  opacity: calc(var(--o, 0.5) * 0.8);
+  opacity: calc(var(--o, 0.32) * 0.7);
+}
+.dark .thread--loom {
+  stroke: var(--color-loom-200);
+}
+.dark .thread--turmeric {
+  stroke: var(--color-turmeric-400);
 }
 @keyframes thread-flow {
   to { stroke-dashoffset: -440; }
 }
-@keyframes thread-sway {
-  from { transform: translate3d(-2%, -1.5%, 0); }
-  to { transform: translate3d(2%, 1.5%, 0); }
+@keyframes thread-drift {
+  from { transform: translate3d(-1.2%, -0.6%, 0) rotate(-0.4deg); }
+  to { transform: translate3d(1.2%, 0.8%, 0) rotate(0.4deg); }
+}
+@keyframes thread-drift-cross {
+  from { transform: translate3d(0.8%, 0.4%, 0); }
+  to { transform: translate3d(-0.6%, -0.5%, 0); }
 }
 
-/* ---------- Splash: two threads weave the J ---------- */
+/* ---------- Splash: SaaS-style cold start (logo + thin progress) ---------- */
 .splash {
   position: fixed;
   inset: 0;
   z-index: 3000;
   display: grid;
   place-items: center;
+  padding: max(1.25rem, env(safe-area-inset-top)) max(1.25rem, env(safe-area-inset-right))
+    max(1.25rem, env(safe-area-inset-bottom)) max(1.25rem, env(safe-area-inset-left));
   background: var(--color-paper);
   pointer-events: none;
-  animation: splash-out 520ms var(--ease-in-quick) 1350ms forwards;
+  animation: splash-in 280ms var(--ease-out-soft) both;
+}
+.splash--out {
+  animation: splash-out 850ms var(--ease-out-soft) forwards;
+  pointer-events: none;
 }
 .splash-seen .splash {
   display: none;
 }
+/* App waits under the splash at 0 opacity, then eases in with the overlay fade. */
+html:not(.app-ready):not(.splash-seen) body > :not(.splash) {
+  opacity: 0;
+}
+html.app-ready body > :not(.splash),
+html.splash-seen body > :not(.splash) {
+  opacity: 1;
+  transition: opacity 850ms var(--ease-out-soft);
+}
 .splash__stage {
   display: flex;
+  width: min(14rem, 72vw);
+  flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: 1.35rem;
+}
+.splash__brand {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  animation: splash-brand 420ms var(--ease-out-soft) 40ms both;
 }
 .splash__mark {
-  width: 76px;
-  height: 76px;
-  overflow: visible;
+  width: clamp(2.75rem, 12vw, 3.5rem);
+  height: clamp(2.75rem, 12vw, 3.5rem);
+  flex-shrink: 0;
 }
 .splash__tile {
   fill: var(--color-brand);
-  transform-origin: 50% 50%;
-  animation: splash-tile 620ms var(--ease-spring) 560ms both;
 }
 .splash__j {
   fill: #fff;
-  transform-origin: 50% 50%;
-  animation: splash-j 520ms var(--ease-out-soft) 820ms both;
-}
-.splash__thread {
-  fill: none;
-  stroke-width: 7;
-  stroke-linecap: round;
-  stroke-dasharray: 260;
-  stroke-dashoffset: 260;
-  animation: splash-draw 900ms var(--ease-out-soft) 80ms forwards, splash-fade 320ms ease 1150ms forwards;
-}
-.splash__thread--loom {
-  stroke: var(--color-loom-400);
-}
-.splash__thread--turmeric {
-  stroke: var(--color-turmeric-500);
-  animation-delay: 220ms, 1180ms;
 }
 .splash__word {
   font-family: var(--font-brand), system-ui, sans-serif;
   font-weight: 700;
-  font-size: 2.6rem;
+  font-size: clamp(1.85rem, 8vw, 2.45rem);
   letter-spacing: -0.02em;
+  line-height: 1;
   color: var(--color-loom-600);
-  animation: splash-word 520ms var(--ease-out-soft) 940ms both;
 }
-@keyframes splash-draw {
-  to { stroke-dashoffset: 0; }
+.splash__bar {
+  width: 100%;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--color-line);
 }
-@keyframes splash-fade {
-  to { opacity: 0; }
+.splash__bar-fill {
+  display: block;
+  height: 100%;
+  width: 40%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--color-loom-500), var(--color-turmeric-500));
+  animation: splash-bar 900ms var(--ease-out-soft) infinite;
 }
-@keyframes splash-tile {
-  from { opacity: 0; transform: scale(0.6) rotate(-8deg); }
+@keyframes splash-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes splash-brand {
+  from { opacity: 0; transform: translateY(8px) scale(0.96); }
   to { opacity: 1; transform: none; }
 }
-@keyframes splash-j {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: none; }
-}
-@keyframes splash-word {
-  from { opacity: 0; transform: translateX(-8px); clip-path: inset(0 100% 0 0); }
-  to { opacity: 1; transform: none; clip-path: inset(0 0 0 0); }
+@keyframes splash-bar {
+  0% { transform: translateX(-120%); }
+  100% { transform: translateX(280%); }
 }
 @keyframes splash-out {
-  to { opacity: 0; visibility: hidden; transform: scale(1.02); }
+  from { opacity: 1; }
+  to { opacity: 0; visibility: hidden; }
 }
 
 /* ---------- Route progress (a woven strip across the top) ---------- */
@@ -437,19 +486,19 @@ h3 {
   position: fixed;
   inset: 0 0 auto 0;
   z-index: 2500;
-  height: 3px;
+  height: 2.5px;
   pointer-events: none;
+  padding-top: env(safe-area-inset-top, 0);
 }
 .route-progress__bar {
   height: 100%;
+  transform: scaleX(0);
   transform-origin: 0 50%;
-  background:
-    repeating-linear-gradient(135deg, rgb(255 255 255 / 0.35) 0 3px, transparent 3px 7px),
-    linear-gradient(90deg, var(--color-loom-500), var(--color-turmeric-500));
-  box-shadow: 0 0 10px color-mix(in oklab, var(--color-loom-500) 60%, transparent);
+  background: linear-gradient(90deg, var(--color-loom-500), var(--color-turmeric-500));
+  box-shadow: 0 0 8px color-mix(in oklab, var(--color-loom-500) 45%, transparent);
   transition:
-    transform 400ms var(--ease-out-soft),
-    opacity 300ms ease 150ms;
+    transform 280ms var(--ease-out-soft),
+    opacity 220ms ease;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -461,9 +510,26 @@ h3 {
     animation-delay: 0ms !important;
     transition-duration: 0.01ms !important;
   }
-  .splash,
-  .threads svg {
-    display: none;
+  .splash {
+    display: none !important;
+  }
+  .splash__bar-fill {
+    animation: none !important;
+  }
+  html:not(.app-ready):not(.splash-seen) body > :not(.splash),
+  html.app-ready body > :not(.splash),
+  html.splash-seen body > :not(.splash) {
+    opacity: 1 !important;
+    transition: none !important;
+  }
+  .threads__field,
+  .threads__weft,
+  .thread {
+    animation: none !important;
+    will-change: auto;
+  }
+  .thread {
+    opacity: calc(var(--o, 0.32) * 0.55);
   }
 }
 
@@ -563,6 +629,21 @@ h3 {
 @keyframes backing-swing {
   from { transform: rotate(0deg) scale(0.96); opacity: 0; }
   to { transform: rotate(2deg); opacity: 1; }
+}
+
+/* Wistia hero embed: swatch while the player custom element loads. */
+.hero-wistia {
+  display: block;
+  width: 100%;
+}
+wistia-player.hero-wistia[media-id="u076ev0rjz"]:not(:defined) {
+  display: block;
+  background: center / contain no-repeat url("https://fast.wistia.com/embed/medias/u076ev0rjz/swatch");
+  filter: blur(5px);
+  padding-top: 56.25%;
+}
+wistia-player.hero-wistia:defined {
+  filter: none;
 }
 
 @keyframes bell-ring {

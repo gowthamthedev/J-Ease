@@ -100,6 +100,7 @@ Real users only. It's hosted on **Vercel** with a **Neon Postgres** database (Si
 - **Passwords:** an eye button shows or hides the password. **Forgot password** emails a single-use link that expires in 30 minutes. Only a hash of it is stored, the answer is the same whether or not the email exists, requests are rate-limited, and resetting signs the account out on other devices.
 - **Photos:** go to *Edit profile → Photos* for a profile photo (shown everywhere instead of initials) and up to 4 work photos with captions. Photos are resized in the browser, checked by their file signature (JPEG/PNG/WebP only) on the server, and stored in their own database tables.
 - **Install as an app (PWA):** Chrome and Edge on Android and desktop show an *Install* banner. On iPhone it's Share → *Add to Home Screen*. The app opens full-screen at the dashboard, has shortcuts (Find help, Post a request, Dashboard), and shows a friendly page when offline.
+- **Push notifications:** turn them on from the bell menu or the dashboard prompt. Every invite, accept, completion, review and new chat message is then also pushed to that device, even when J-Ease is closed. Tapping the notification opens the right page, and there's a **Test** button. On iPhone, push works only after *Add to Home Screen* (iOS 16.4+). Needs `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` (generate with `npx web-push generate-vapid-keys`), already set on Vercel.
 
 ### Showcase data on the live site
 

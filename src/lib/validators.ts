@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { USER_MODES } from "@/lib/constants";
+import { REQUEST_MODES, URGENCIES, USER_MODES } from "@/lib/constants";
 
 export const signupSchema = z.object({
   name: z.string().trim().min(2, "Enter your name.").max(60),
@@ -40,6 +40,24 @@ export const skillsSchema = z
   )
   .max(8, "You can list up to 8 skills.")
   .refine((rows) => new Set(rows.map((r) => r.skillId)).size === rows.length, "Each skill can only be listed once.");
+
+export const DURATIONS = [30, 60, 90, 120, 180] as const;
+
+export const requestSchema = z
+  .object({
+    skillId: z.string().min(1, "Pick the kind of help you need."),
+    title: z.string().trim().min(4, "Give your request a short title.").max(100),
+    description: z.string().trim().max(500, "Keep the description under 500 characters."),
+    locality: z.string().trim().min(1, "Pick the area where you need help."),
+    mode: z.enum(REQUEST_MODES),
+    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).or(z.literal("")),
+    start: z.string().regex(/^\d{2}:\d{2}$/).or(z.literal("")),
+    durationMin: z.coerce.number().refine((n) => (DURATIONS as readonly number[]).includes(n), "Pick a duration."),
+    budget: z.union([z.literal(""), z.coerce.number().int().min(0).max(10000, "Keep the budget under ₹10,000.")]),
+    urgency: z.enum(URGENCIES),
+    providerId: z.string().optional(),
+  })
+  .refine((d) => !d.date || d.start, { message: "Pick a start time for that date.", path: ["start"] });
 
 export const availabilitySchema = z.array(z.string().regex(/^[0-6]:(morning|afternoon|evening)$/)).max(21);
 

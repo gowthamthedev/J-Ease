@@ -1,0 +1,182 @@
+import Link from "next/link";
+import { SearchX, SlidersHorizontal } from "lucide-react";
+import { ProviderCard } from "@/components/ProviderCard";
+import { Button, LinkButton } from "@/components/ui/Button";
+import { Field, Input, Select } from "@/components/ui/Field";
+import { DAY_FULL_NAMES } from "@/lib/availability";
+import { CATEGORIES } from "@/lib/constants";
+import { LOCALITIES } from "@/lib/geo";
+import { SORTS, SORT_LABELS, parseSearchParams } from "@/lib/search";
+import { runSearch } from "@/lib/searchQuery";
+import { getCurrentUser } from "@/lib/session";
+
+const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
+
+export default async function SearchPage(props: PageProps<"/search">) {
+  const [params, viewer] = await Promise.all([props.searchParams, getCurrentUser()]);
+  const f = parseSearchParams(params);
+  const { results, skills, origin, unmatchedQuery } = await runSearch(f, viewer);
+
+  const requestHref = (providerId: string, skillId: string) =>
+    viewer
+      ? `/requests/new?provider=${providerId}&skill=${skillId}`
+      : `/login?next=${encodeURIComponent(`/requests/new?provider=${providerId}&skill=${skillId}`)}`;
+
+  return (
+    <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
+      <form className="grid gap-6 lg:grid-cols-[260px_1fr]">
+        <aside className="order-2 flex flex-col gap-4 lg:order-1">
+          <div className="flex items-center gap-2 text-sm font-semibold">
+            <SlidersHorizontal className="size-4" /> Filters
+          </div>
+          <Field label="Kind of help" htmlFor="cat">
+            <Select id="cat" name="cat" defaultValue={f.cat}>
+              <option value="">All kinds</option>
+              {CATEGORIES.map((c) => (
+                <option key={c}>{c}</option>
+              ))}
+            </Select>
+          </Field>
+          <Field label="Near" htmlFor="area">
+            <Select id="area" name="area" defaultValue={origin.isViewer ? "" : origin.name}>
+              {viewer?.locality && <option value="">My area ({viewer.locality})</option>}
+              {LOCALITIES.map((l) => (
+                <option key={l.name} value={l.name}>
+                  {l.name}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field label={`Within ${f.km} km`} htmlFor="km">
+            <input id="km" name="km" type="range" min={1} max={30} defaultValue={f.km} className="accent-loom-600" />
+          </Field>
+          <Field label="Session type" htmlFor="mode">
+            <Select id="mode" name="mode" defaultValue={f.mode}>
+              <option value="IN_PERSON">In person</option>
+              <option value="ONLINE">Online</option>
+            </Select>
+          </Field>
+          <Field label="Free on" htmlFor="day">
+            <Select id="day" name="day" defaultValue={f.day ?? ""}>
+              <option value="">Any day</option>
+              {DAY_ORDER.map((d) => (
+                <option key={d} value={d}>
+                  {DAY_FULL_NAMES[d]}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field label="Max rate per hour (₹)" htmlFor="maxRate">
+            <Input id="maxRate" name="maxRate" type="number" min={0} step={50} defaultValue={f.maxRate ?? ""} placeholder="Any" />
+          </Field>
+          <Field label="Minimum rating" htmlFor="minRating">
+            <Select id="minRating" name="minRating" defaultValue={f.minRating || ""}>
+              <option value="">Any rating</option>
+              <option value="4">4★ and up</option>
+              <option value="4.5">4.5★ and up</option>
+            </Select>
+          </Field>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" name="verified" value="1" defaultChecked={f.verified} className="size-4 accent-loom-600" />
+            Verified skills only
+          </label>
+          <Button type="submit">Apply filters</Button>
+          <Link href="/search" className="text-center text-sm text-muted hover:text-ink">
+            Clear all
+          </Link>
+        </aside>
+
+        <section className="order-1 flex min-w-0 flex-col gap-4 lg:order-2">
+          <div className="flex gap-2">
+            <label htmlFor="q" className="sr-only">
+              Search skills
+            </label>
+            <Input id="q" name="q" defaultValue={f.q} placeholder="Try “gitar”, “fan repair” or “resume review”" className="h-12 text-base" />
+            <Button type="submit" size="lg">
+              Search
+            </Button>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="text-sm text-muted">
+              <span className="font-semibold text-ink">{results.length}</span> {results.length === 1 ? "person" : "people"}{" "}
+              near {origin.name}
+              {skills.length > 0 && (
+                <>
+                  {" "}for{" "}
+                  {skills.slice(0, 4).map((s, i) => (
+                    <span key={s.id}>
+                      {i > 0 && ", "}
+                      <span className="font-medium text-loom-700">{s.name}</span>
+                    </span>
+                  ))}
+                  {skills.length > 4 && ` and ${skills.length - 4} more`}
+                </>
+              )}
+            </div>
+            <label className="flex items-center gap-2 text-sm">
+              <span className="text-muted">Sort by</span>
+              <Select name="sort" defaultValue={f.sort} className="h-9 w-40">
+                {SORTS.map((s) => (
+                  <option key={s} value={s}>
+                    {SORT_LABELS[s]}
+                  </option>
+                ))}
+              </Select>
+            </label>
+          </div>
+
+          {!viewer && (
+            <p className="rounded-[var(--radius-field)] bg-loom-50 px-3 py-2 text-sm text-loom-700">
+              Distances are from {origin.name}.{" "}
+              <Link href="/login?next=/search" className="font-semibold underline">
+                Log in
+              </Link>{" "}
+              to see distances from your area and send requests.
+            </p>
+          )}
+
+          {results.length === 0 ? (
+            <div className="flex flex-col items-center gap-3 rounded-[var(--radius-panel)] border border-dashed border-line bg-white px-6 py-14 text-center">
+              <SearchX className="size-8 text-muted" />
+              <p className="font-semibold">
+                {unmatchedQuery ? `“${f.q}” doesn't match any skill on J-Ease yet.` : "Nobody matches these filters."}
+              </p>
+              <p className="max-w-md text-sm text-muted">
+                {unmatchedQuery
+                  ? "Try a simpler word, like “maths” or “plumber”, or browse a kind of help below."
+                  : "Widen the distance, pick any day, or turn off “Verified skills only”."}
+              </p>
+              {viewer && (
+                <LinkButton href="/requests/new" variant="secondary">
+                  Post a request anyway
+                </LinkButton>
+              )}
+            </div>
+          ) : (
+            <ol className="flex flex-col gap-3">
+              {results.map((r, i) => (
+                <li key={r.candidate.userId}>
+                  <ProviderCard
+                    result={r}
+                    rank={f.sort === "best" ? i + 1 : undefined}
+                    actions={
+                      <>
+                        <LinkButton href={`/providers/${r.candidate.userId}`} variant="secondary" size="sm">
+                          Profile
+                        </LinkButton>
+                        <LinkButton href={requestHref(r.candidate.userId, r.candidate.skill.skillId)} size="sm">
+                          Request
+                        </LinkButton>
+                      </>
+                    }
+                  />
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
+      </form>
+    </main>
+  );
+}

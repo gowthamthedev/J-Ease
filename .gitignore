@@ -31,3 +31,10 @@ npm-debug.log*
 # Third-party agent skills installed by integrations (not part of J-Ease)
 /.agents/
 /skills-lock.json
+
+# Launch video (Remotion): dependencies and renders stay local
+/video/node_modules/
+/video/out/
+
+# /brag launch-video outputs (large renders stay local)
+/brag-output*/

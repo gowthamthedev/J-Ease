@@ -1,0 +1,21 @@
+{
+  "fps": 30,
+  "duration": 600,
+  "scenes": { "hook": 0, "reveal": 75, "explain": 165, "flow": 330, "scale": 465, "outro": 525 },
+  "typing": [5, 9, 13, 17, 21, 25],
+  "resolve": 32,
+  "cards": [40, 46, 52],
+  "riser": [44, 75],
+  "logoHit": 82,
+  "explainCard": 172,
+  "barFill": [182, 210],
+  "strands": [214, 223, 232, 241, 250, 259],
+  "phoneIn": 334,
+  "notification": 352,
+  "tap": 392,
+  "accepted": 398,
+  "bubbles": [414, 440],
+  "counters": [470, 505],
+  "outroHit": 527,
+  "poster": 312
+}

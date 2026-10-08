@@ -1,0 +1,23 @@
+{
+  "name": "j-ease-video",
+  "version": "1.0.0",
+  "private": true,
+  "description": "J-Ease launch video (VSL), built with Remotion",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "still": "node scripts/stills.mjs",
+    "render": "remotion render src/index.ts JEaseVSL out/jease-vsl.mp4 --codec=h264 --crf=18",
+    "shots": "node scripts/capture.mjs"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.532",
+    "@remotion/google-fonts": "4.0.532",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "remotion": "4.0.532"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.2",
+    "typescript": "5.9.3"
+  }
+}

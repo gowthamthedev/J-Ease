@@ -7,6 +7,7 @@ import { Button, LinkButton } from "@/components/ui/Button";
 import { Field, Input, Select } from "@/components/ui/Field";
 import { DAY_FULL_NAMES } from "@/lib/availability";
 import { CATEGORIES } from "@/lib/constants";
+import { DistanceSlider } from "@/components/DistanceSlider";
 import { LocalityOptions } from "@/components/LocalityOptions";
 import { SORTS, SORT_LABELS, parseSearchParams } from "@/lib/search";
 import { runSearch } from "@/lib/searchQuery";
@@ -54,9 +55,7 @@ export default async function SearchPage(props: PageProps<"/search">) {
               <LocalityOptions />
             </Select>
           </Field>
-          <Field label={`Within ${f.km} km`} htmlFor="km">
-            <input id="km" name="km" type="range" min={1} max={30} defaultValue={f.km} className="accent-loom-600" />
-          </Field>
+          <DistanceSlider key={f.km} value={f.km} />
           <Field label="Session type" htmlFor="mode">
             <Select id="mode" name="mode" defaultValue={f.mode}>
               <option value="IN_PERSON">In person</option>

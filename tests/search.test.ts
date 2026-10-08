@@ -29,7 +29,7 @@ describe("resolveSkills", () => {
 describe("parseSearchParams", () => {
   it("applies defaults and clamps bad values", () => {
     const f = parseSearchParams({ km: "500", day: "9", sort: "weird", cat: "Nope", mode: "X" });
-    expect(f.km).toBe(30);
+    expect(f.km).toBe(100);
     expect(f.day).toBeNull();
     expect(f.sort).toBe("best");
     expect(f.cat).toBe("");

@@ -84,6 +84,17 @@ describe("scoreCandidate", () => {
     expect(scoreCandidate(request(), far)).toBeNull();
   });
 
+  it("in search, the seeker's distance limit decides and the helper's radius only warns", () => {
+    const far = candidate({ lat: PEELAMEDU.lat, lng: PEELAMEDU.lng - 0.1, radiusKm: 5 }); // ~11 km
+    const near = candidate({ radiusKm: 5 });
+    const browse = (maxKm: number) => request({ seekerTravels: true, maxKm });
+    expect(scoreCandidate(browse(8), far)).toBeNull();
+    const found = scoreCandidate(browse(15), far)!;
+    expect(found).not.toBeNull();
+    expect(found.reasons.some((r) => r.text.startsWith("Usually travels up to"))).toBe(true);
+    expect(found.score).toBeLessThan(scoreCandidate(browse(15), near)!.score);
+  });
+
   it("excludes the seeker and incompatible modes", () => {
     expect(scoreCandidate(request(), candidate({ userId: "seeker" }))).toBeNull();
     expect(scoreCandidate(request(), candidate({ mode: "ONLINE" }))).toBeNull();

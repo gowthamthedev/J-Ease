@@ -49,6 +49,7 @@ export async function runSearch(f: SearchFilters, viewer: CurrentUser | null): P
         urgency: "NORMAL",
         maxKm: f.km,
         seekerId: viewer?.id,
+        seekerTravels: true,
       },
       c,
     );

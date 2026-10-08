@@ -64,6 +64,12 @@ export type MatchRequest = {
   urgency: Urgency;
   maxKm?: number | null;
   seekerId?: string | null;
+  /**
+   * Browsing search: the seeker sets the distance limit and may travel to the helper,
+   * so a helper's own travel radius only lowers the score instead of hiding them.
+   * Requests (invites/offers) keep the helper's radius as a hard limit.
+   */
+  seekerTravels?: boolean;
 };
 
 export type Candidate = {
@@ -140,7 +146,9 @@ export function scoreCandidate(req: MatchRequest, cand: Candidate): MatchResult 
   if (!inPerson && cand.mode === "IN_PERSON") return null;
 
   const km = distanceKm(req, cand);
-  if (inPerson && km > Math.min(cand.radiusKm, req.maxKm ?? DEFAULT_MAX_KM)) return null;
+  const limit = req.seekerTravels ? (req.maxKm ?? DEFAULT_MAX_KM) : Math.min(cand.radiusKm, req.maxKm ?? DEFAULT_MAX_KM);
+  if (inPerson && km > limit) return null;
+  const beyondTheirRadius = inPerson && km > cand.radiusKm;
 
   const exactSkill = cand.skill.skillId === req.skillId;
   const reasons: Reason[] = [];
@@ -158,6 +166,7 @@ export function scoreCandidate(req: MatchRequest, cand: Candidate): MatchResult 
       ? { key: "proximity", text: `${formatKm(km)} away`, tone: km <= 3 ? "good" : km <= 8 ? "neutral" : "warn" }
       : { key: "proximity", text: "Online session", tone: "neutral" },
   );
+  if (beyondTheirRadius) reasons.push({ key: "proximity", text: `Usually travels up to ${formatKm(cand.radiusKm)}`, tone: "warn" });
 
   // Availability: overlap with the requested slot, or general weekly free time.
   let availability: number;

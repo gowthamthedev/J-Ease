@@ -1,5 +1,8 @@
 import Fuse from "fuse.js";
 import { CATEGORIES, DEFAULT_MAX_KM, REQUEST_MODES, type RequestMode } from "@/lib/constants";
+
+/** Upper end of the search distance slider. */
+export const MAX_SEARCH_KM = 100;
 import type { MatchResult } from "@/lib/matching";
 import { verificationTier } from "@/lib/verification";
 
@@ -45,7 +48,7 @@ export function parseSearchParams(params: Params): SearchFilters {
     q: one(params.q).trim().slice(0, 80),
     cat: (CATEGORIES as readonly string[]).includes(cat) ? cat : "",
     area: one(params.area),
-    km: Math.min(30, Math.max(1, num("km") ?? DEFAULT_MAX_KM)),
+    km: Math.min(MAX_SEARCH_KM, Math.max(1, num("km") ?? DEFAULT_MAX_KM)),
     minRating: Math.min(5, Math.max(0, num("minRating") ?? 0)),
     verified: one(params.verified) === "1",
     day: day !== null && Number.isInteger(day) && day >= 0 && day <= 6 ? day : null,

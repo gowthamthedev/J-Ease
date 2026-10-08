@@ -207,3 +207,21 @@ export const OPEN_REQUEST_TEMPLATES = [
   "{skill} for my family",
   "Weekend {skill} help",
 ];
+
+/** People who mostly book help (no skills listed). */
+export const MEMBER_HEADLINES = [
+  "{college} student", "Works at an IT company", "Homemaker", "Runs a provision store", "Retired bank officer", "Small business owner",
+  "Parent of two", "Government employee", "Nurse at a private hospital", "Auto driver", "Textile exporter", "College lecturer",
+  "Software tester", "Final-year {degree} student", "Works night shifts at a BPO", "New to {area}", "Bakery owner", "School teacher",
+];
+
+export const MEMBER_BIOS = [
+  "Usually looking for reliable people for small jobs around the house.",
+  "I book tutors for my kids and the odd repair now and then.",
+  "Moved here recently and still finding good local help.",
+  "Busy weekdays, so I prefer weekend appointments.",
+  "Happy to pay fairly for good, on-time work.",
+  "I like trying new hobbies. Currently learning something new every few months.",
+  "Prefer people who explain what they're doing.",
+  "Mostly need help with gadgets and paperwork.",
+];

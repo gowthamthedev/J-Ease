@@ -31,7 +31,7 @@ export function RequestForm({
   const categories = [...new Set(skills.map((s) => s.category))];
 
   return (
-    <form action={action} className="flex flex-col gap-5 rounded-[var(--radius-panel)] border border-line bg-white p-5 sm:p-6">
+    <form action={action} className="flex flex-col gap-5 rounded-[var(--radius-panel)] border border-line bg-surface p-5 sm:p-6">
       {provider && <input type="hidden" name="providerId" value={provider.id} />}
 
       <Field label="What do you need help with?" htmlFor="skillId">

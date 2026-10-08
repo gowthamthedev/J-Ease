@@ -96,16 +96,16 @@ export function NotificationBell({ initialUnread }: { initialUnread: number }) {
         aria-expanded={open}
         className="relative rounded-lg p-2 text-muted hover:bg-paper hover:text-ink"
       >
-        <Bell className="size-5" />
+        <Bell className={cn("size-5 transition-transform", unread > 0 && "origin-top animate-[bell-ring_900ms_var(--ease-out-soft)_1]")} key={`bell-${unread}`} />
         {unread > 0 && (
-          <span className="absolute -right-0.5 -top-0.5 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-chili-500 px-1 text-[10px] font-bold text-white">
+          <span key={unread} className="absolute -right-0.5 -top-0.5 flex h-4.5 min-w-4.5 animate-badge-pop items-center justify-center rounded-full bg-chili-500 px-1 text-[10px] font-bold text-white ring-2 ring-surface">
             {unread > 9 ? "9+" : unread}
           </span>
         )}
       </button>
 
       {open && (
-        <div className="absolute right-0 z-50 mt-2 w-80 overflow-hidden rounded-[var(--radius-panel)] border border-line bg-white shadow-xl">
+        <div className="absolute right-0 z-50 mt-2 w-[min(20rem,calc(100vw-1.5rem))] origin-top-right animate-pop-in overflow-hidden rounded-[var(--radius-panel)] border border-line bg-surface shadow-[0_24px_60px_-20px_rgb(13_20_70/0.35)] dark:shadow-[0_24px_60px_-16px_rgb(0_0_0/0.75)]">
           <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
             <p className="text-sm font-semibold">Notifications</p>
             {unread > 0 && (
@@ -131,7 +131,7 @@ export function NotificationBell({ initialUnread }: { initialUnread: number }) {
                     !n.read && "bg-loom-50/60",
                   )}
                 >
-                  <span className={cn("mt-1.5 size-2 shrink-0 rounded-full", n.read ? "bg-transparent" : "bg-loom-600")} />
+                  <span className={cn("mt-1.5 size-2 shrink-0 rounded-full", n.read ? "bg-transparent" : "bg-brand")} />
                   <span className="min-w-0">
                     <span className={cn("block", !n.read && "font-medium")}>{n.text}</span>
                     <span className="text-xs text-muted">{formatDistanceToNow(new Date(n.createdAt), { addSuffix: true })}</span>

@@ -63,7 +63,7 @@ export default async function ProviderPage(props: PageProps<"/providers/[id]">) 
         </div>
       )}
 
-      <section className="flex flex-col gap-6 rounded-[var(--radius-panel)] border border-line bg-white p-6 sm:flex-row sm:items-center">
+      <section className="flex flex-col gap-6 rounded-[var(--radius-panel)] border border-line bg-surface p-6 sm:flex-row sm:items-center">
         <Avatar name={person.name} userId={person.id} version={person.avatarVersion} size="xl" />
         <div className="min-w-0 flex-1">
           <h1 className="text-3xl font-bold">{person.name}</h1>
@@ -111,7 +111,7 @@ export default async function ProviderPage(props: PageProps<"/providers/[id]">) 
             </Panel>
           )}
 
-          <Panel>
+          <Panel id="skills" className="scroll-mt-24">
             <PanelTitle>Skills</PanelTitle>
             {person.skills.length === 0 ? (
               <p className="mt-2 text-sm text-muted">

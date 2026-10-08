@@ -10,13 +10,21 @@ export function Tabs({ tabs, active }: { tabs: { key: string; label: string; hre
           href={t.href}
           aria-current={t.key === active ? "page" : undefined}
           className={cn(
-            "-mb-px flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-4 py-2.5 text-sm font-medium",
-            t.key === active ? "border-loom-600 text-loom-700" : "border-transparent text-muted hover:text-ink",
+            "relative -mb-px flex shrink-0 items-center gap-2 whitespace-nowrap px-4 py-2.5 text-sm font-medium transition-colors",
+            t.key === active ? "text-loom-700" : "text-muted hover:text-ink",
           )}
         >
           {t.label}
+          {/* Active tab underline grows in from the centre. */}
+          <span
+            aria-hidden
+            className={cn(
+              "absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-loom-600 transition-transform duration-300 ease-[var(--ease-out-soft)]",
+              t.key === active ? "scale-x-100 animate-tab-in" : "scale-x-0",
+            )}
+          />
           {t.count !== undefined && t.count > 0 && (
-            <span className="rounded-full bg-loom-600 px-1.5 text-xs text-white">{t.count}</span>
+            <span className="animate-badge-pop rounded-full bg-brand px-1.5 text-xs text-white">{t.count}</span>
           )}
         </Link>
       ))}

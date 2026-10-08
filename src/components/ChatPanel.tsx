@@ -96,7 +96,7 @@ export function ChatPanel({
   const firstName = otherName.split(" ")[0];
 
   return (
-    <section id="chat" className="flex flex-col rounded-[var(--radius-panel)] border border-line bg-white">
+    <section id="chat" className="flex flex-col rounded-[var(--radius-panel)] border border-line bg-surface">
       <header className="flex items-center gap-2 border-b border-line px-5 py-3">
         <MessageCircle className="size-4 text-loom-600" />
         <h2 className="font-semibold">Chat with {firstName}</h2>
@@ -113,11 +113,11 @@ export function ChatPanel({
           const mine = m.senderId === meId;
           const at = new Date(m.createdAt);
           return (
-            <li key={m.id} className={cn("flex max-w-[80%] flex-col", mine ? "items-end self-end" : "items-start self-start")}>
+            <li key={m.id} className={cn("flex max-w-[80%] animate-pop-in flex-col", mine ? "origin-bottom-right items-end self-end" : "origin-bottom-left items-start self-start")}>
               <span
                 className={cn(
                   "whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2 text-sm",
-                  mine ? "rounded-br-md bg-loom-600 text-white" : "rounded-bl-md bg-paper text-ink",
+                  mine ? "rounded-br-md bg-brand text-white" : "rounded-bl-md bg-paper text-ink",
                 )}
               >
                 {m.body}

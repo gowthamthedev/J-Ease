@@ -4,7 +4,7 @@ import { cn } from "@/lib/cn";
 export type BadgeTone = "neutral" | "loom" | "leaf" | "turmeric" | "chili";
 
 const toneClass: Record<BadgeTone, string> = {
-  neutral: "bg-white text-muted border-line",
+  neutral: "bg-surface text-muted border-line",
   loom: "bg-loom-50 text-loom-700 border-loom-100",
   leaf: "bg-leaf-50 text-leaf-700 border-leaf-100",
   turmeric: "bg-turmeric-50 text-turmeric-700 border-turmeric-100",

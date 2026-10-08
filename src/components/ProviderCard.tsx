@@ -21,7 +21,7 @@ export function ProviderCard({
 }) {
   const c = result.candidate;
   return (
-    <article className="rounded-[var(--radius-panel)] border border-line bg-white p-4 sm:p-5">
+    <article className="lift rounded-[var(--radius-panel)] border border-line bg-surface p-4 shadow-[0_1px_2px_rgb(16_20_50/0.04)] sm:p-5">
       <div className="flex flex-col gap-4 sm:flex-row">
         <div className="flex min-w-0 flex-1 gap-3">
           {rank !== undefined && (

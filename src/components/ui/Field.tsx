@@ -2,7 +2,7 @@ import type { ComponentProps, ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
 const control =
-  "w-full rounded-[var(--radius-field)] border border-line bg-white px-3 text-sm text-ink placeholder:text-muted/70 focus:border-loom-400 focus:outline-none focus:ring-2 focus:ring-loom-100 disabled:bg-paper";
+  "w-full rounded-[var(--radius-field)] border border-line bg-surface px-3 text-sm text-ink shadow-[inset_0_1px_1px_rgb(16_20_50/0.04)] transition-[border-color,box-shadow,background-color] duration-200 placeholder:text-muted/70 hover:border-loom-200 focus:border-loom-400 focus:outline-none focus:ring-4 focus:ring-loom-100 disabled:bg-paper";
 
 export function Field({
   label,

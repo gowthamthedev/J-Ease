@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -130,7 +131,7 @@ export default async function RequestPage(props: PageProps<"/requests/[id]">) {
       {flashDone && <Notice tone="good">{flashDone}</Notice>}
       {flashError && <Notice tone="error">{flashError}</Notice>}
 
-      <section className="rounded-[var(--radius-panel)] border border-line bg-white p-5 sm:p-6">
+      <section className="rounded-[var(--radius-panel)] border border-line bg-surface p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-start gap-3">
             <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-loom-50 text-loom-600">
@@ -399,11 +400,11 @@ export default async function RequestPage(props: PageProps<"/requests/[id]">) {
               Nobody nearby offers this yet. Try an online session instead, or check back later.
             </Panel>
           ) : (
-            <ol className="flex flex-col gap-3">
+            <ol className="stagger flex flex-col gap-3">
               {ranked.map((m, i) => {
                 const already = contacted.get(m.candidate.userId);
                 return (
-                  <li key={m.candidate.userId}>
+                  <li key={m.candidate.userId} style={{ "--i": i } as CSSProperties}>
                     <ProviderCard
                       result={m}
                       rank={i + 1}
@@ -480,8 +481,8 @@ function Notice({ tone, children }: { tone: "good" | "error"; children: ReactNod
       role={tone === "error" ? "alert" : "status"}
       className={
         tone === "error"
-          ? "flex items-center gap-2 rounded-[var(--radius-field)] bg-chili-50 px-4 py-3 text-sm text-chili-500"
-          : "rounded-[var(--radius-field)] bg-leaf-50 px-4 py-3 text-sm text-leaf-700"
+          ? "flex animate-slide-down items-center gap-2 rounded-[var(--radius-field)] bg-chili-50 px-4 py-3 text-sm text-chili-500"
+          : "animate-slide-down rounded-[var(--radius-field)] bg-leaf-50 px-4 py-3 text-sm text-leaf-700"
       }
     >
       {tone === "error" && <CircleAlert className="size-4 shrink-0" />}

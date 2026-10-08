@@ -98,7 +98,7 @@ export default function MapCanvas({ markers, circle, center, zoom = MAP_ZOOM, he
         {onPick && <ClickToPick onPick={onPick} center={center} />}
       </MapContainer>
       {tilesFailed && (
-        <p className="pointer-events-none absolute inset-x-3 top-3 z-[500] rounded-[var(--radius-field)] bg-white/95 px-3 py-2 text-xs text-muted shadow">
+        <p className="pointer-events-none absolute inset-x-3 top-3 z-[500] rounded-[var(--radius-field)] bg-surface/95 px-3 py-2 text-xs text-muted shadow">
           Map tiles couldn&apos;t load (no internet?). Pins are still in the right places relative to each other.
         </p>
       )}

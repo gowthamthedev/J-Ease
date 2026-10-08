@@ -79,7 +79,7 @@ export function PhotoManager({ userId, name, avatarVersion, photos }: { userId: 
   };
 
   return (
-    <section id="photos" className="rounded-[var(--radius-panel)] border border-line bg-white p-5 sm:p-6">
+    <section id="photos" className="rounded-[var(--radius-panel)] border border-line bg-surface p-5 sm:p-6">
       <h2 className="text-lg font-semibold">Photos</h2>
       <p className="mt-1 text-sm text-muted">A clear profile photo and a few pictures of your work help people trust you.</p>
       {error && (
@@ -118,7 +118,7 @@ export function PhotoManager({ userId, name, avatarVersion, photos }: { userId: 
                 disabled={pending}
                 onClick={() => run(() => deleteWorkPhoto(p.id))}
                 aria-label={`Remove photo${p.caption ? `: ${p.caption}` : ""}`}
-                className="absolute right-1.5 top-1.5 rounded-full bg-white/90 p-1.5 text-chili-500 shadow hover:bg-white"
+                className="absolute right-1.5 top-1.5 rounded-full bg-surface/90 p-1.5 text-chili-500 shadow hover:bg-surface"
               >
                 <Trash2 className="size-4" />
               </button>

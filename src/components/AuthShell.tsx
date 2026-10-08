@@ -14,7 +14,7 @@ export function AuthShell({ title, subtitle, children }: { title: string; subtit
           they&apos;re a good fit.
         </p>
       </div>
-      <div className="rounded-[var(--radius-panel)] border border-line bg-white p-6 shadow-[0_12px_32px_-18px_rgb(28_26_82/0.35)] sm:p-8">
+      <div className="animate-settle rounded-[var(--radius-panel)] border border-line bg-surface p-6 shadow-[0_24px_60px_-30px_rgb(13_31_134/0.4)] sm:p-8">
         <h1 className="text-2xl font-bold">{title}</h1>
         <p className="mb-6 mt-1 text-sm text-muted">{subtitle}</p>
         {children}

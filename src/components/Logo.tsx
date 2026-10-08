@@ -8,8 +8,8 @@ const J_PATH =
 export function LogoMark({ className, inverted = false }: { className?: string; inverted?: boolean }) {
   return (
     <svg viewBox="0 0 100 100" className={cn("size-8", className)} aria-hidden>
-      <rect width="100" height="100" rx="21" className={inverted ? "fill-white" : "fill-loom-600"} />
-      <path d={J_PATH} className={inverted ? "fill-loom-600" : "fill-white"} />
+      <rect width="100" height="100" rx="21" className={inverted ? "fill-white" : "fill-brand"} />
+      <path d={J_PATH} className={inverted ? "fill-brand" : "fill-white"} />
     </svg>
   );
 }

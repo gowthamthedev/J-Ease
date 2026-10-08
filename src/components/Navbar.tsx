@@ -1,10 +1,8 @@
 import Link from "next/link";
-import { LogOut } from "lucide-react";
-import { logout } from "@/actions/auth";
 import { DemoSwitcher } from "@/components/DemoSwitcher";
 import { Logo } from "@/components/Logo";
 import { NotificationBell } from "@/components/NotificationBell";
-import { Avatar } from "@/components/ui/Avatar";
+import { ProfileMenu } from "@/components/ProfileMenu";
 import { LinkButton } from "@/components/ui/Button";
 import { db } from "@/lib/db";
 import { DEMO_PERSONAS } from "@/lib/demo";
@@ -21,7 +19,7 @@ async function demoPersonas() {
   });
 }
 
-const linkClass = "rounded-lg px-3 py-2 hover:bg-paper hover:text-ink";
+const linkClass = "relative rounded-lg px-3 py-2 transition-colors hover:bg-paper hover:text-ink";
 
 export async function Navbar() {
   const user = await getCurrentUser();
@@ -41,7 +39,7 @@ export async function Navbar() {
   ];
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-white/90 backdrop-blur">
+    <header className="sticky top-0 z-40 border-b border-line/80 bg-surface/75 backdrop-blur-xl backdrop-saturate-150">
       <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-3 px-4 sm:gap-6 sm:px-6">
         <Logo />
         <nav className="hidden items-center gap-1 text-sm font-medium text-muted md:flex">
@@ -56,22 +54,20 @@ export async function Navbar() {
           {personas.length > 0 && <DemoSwitcher personas={personas} currentEmail={user?.email} />}
           {user ? (
             <>
-              {/* Keyed by user so switching demo personas resets the bell. */}
+              {/* Keyed by user so switching demo personas resets the bell and menu. */}
               <NotificationBell key={user.id} initialUnread={unread} />
-              <Link href={`/providers/${user.id}`} className="flex shrink-0 items-center gap-2" title="Your public profile">
-                <Avatar name={user.name} userId={user.id} version={user.avatarVersion} size="sm" />
-                <span className="hidden text-sm font-medium lg:inline">{user.name.split(" ")[0]}</span>
-              </Link>
-              <form action={logout} className="hidden sm:block">
-                <button
-                  type="submit"
-                  className="rounded-lg p-2 text-muted hover:bg-paper hover:text-ink"
-                  title="Log out"
-                  aria-label="Log out"
-                >
-                  <LogOut className="size-4" />
-                </button>
-              </form>
+              <ProfileMenu
+                key={`menu-${user.id}`}
+                user={{
+                  id: user.id,
+                  name: user.name,
+                  email: user.email,
+                  avatarVersion: user.avatarVersion,
+                  trustScore: user.trustScore,
+                  ratingAvg: user.ratingAvg,
+                  ratingCount: user.ratingCount,
+                }}
+              />
             </>
           ) : (
             <>
@@ -87,19 +83,13 @@ export async function Navbar() {
       </div>
 
       {/* Small screens: the main links move to a second row. */}
-      <nav className="flex items-center gap-1 overflow-x-auto border-t border-line px-2 text-sm font-medium text-muted md:hidden">
+      <nav className="flex items-center gap-1 overflow-x-auto border-t border-line/80 px-2 text-sm font-medium text-muted md:hidden">
         {links.map((l) => (
           <Link key={l.href} href={l.href} className={`${linkClass} whitespace-nowrap`}>
             {l.label}
           </Link>
         ))}
-        {user ? (
-          <form action={logout} className="ml-auto sm:hidden">
-            <button type="submit" className={`${linkClass} whitespace-nowrap`}>
-              Log out
-            </button>
-          </form>
-        ) : (
+        {!user && (
           <Link href="/login" className={`${linkClass} ml-auto whitespace-nowrap sm:hidden`}>
             Log in
           </Link>
@@ -107,7 +97,7 @@ export async function Navbar() {
       </nav>
 
       {user && !user.onboarded && (
-        <div className="border-t border-turmeric-100 bg-turmeric-50 px-4 py-2 text-center text-sm text-turmeric-700">
+        <div className="animate-slide-down border-t border-turmeric-100 bg-turmeric-50 px-4 py-2 text-center text-sm text-turmeric-700">
           Your profile isn&apos;t finished, so you won&apos;t appear in matches yet.{" "}
           <Link href="/onboarding" className="font-semibold underline">
             Finish your profile

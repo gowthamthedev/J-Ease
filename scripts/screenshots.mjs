@@ -68,12 +68,17 @@ const send = (method, params = {}) =>
 await send("Page.enable");
 await send("Network.enable");
 
-async function shot(name, path, { width = 1280, height = 800, as, fullPage = true, wait = 2500 } = {}) {
+async function shot(name, path, { width = 1280, height = 800, as, fullPage = true, wait = 2500, dark = false, click } = {}) {
   await send("Network.clearBrowserCookies");
+  await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: dark ? "dark" : "light" }] });
   if (as) await send("Network.setCookie", { name: "jease_session", value: await sessionCookie(as), url: BASE });
   await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: width < 600 });
   await send("Page.navigate", { url: BASE + path });
   await sleep(wait);
+  if (click) {
+    await send("Runtime.evaluate", { expression: "document.querySelector(" + JSON.stringify(click) + ")?.click()" });
+    await sleep(900);
+  }
   const evaluated = await send("Runtime.evaluate", { expression: "document.documentElement.scrollHeight", returnByValue: true });
   const fullHeight = Math.min(fullPage ? Number(evaluated.result?.result?.value) || height : height, 6000);
   const captured = await send("Page.captureScreenshot", {

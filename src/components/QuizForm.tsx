@@ -80,7 +80,7 @@ export function QuizForm({
 
         <ol className="flex flex-col gap-3">
           {state.graded.map((g, i) => (
-            <li key={g.id} className="rounded-[var(--radius-field)] border border-line bg-white p-4 text-sm">
+            <li key={g.id} className="rounded-[var(--radius-field)] border border-line bg-surface p-4 text-sm">
               <p className="flex items-start gap-2 font-medium">
                 {g.correct ? (
                   <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-leaf-500" />
@@ -121,8 +121,8 @@ export function QuizForm({
     <form action={action} className="flex flex-col gap-4">
       <input type="hidden" name="userSkillId" value={userSkillId} />
       <div className="sticky top-16 z-10 -mx-1 flex items-center gap-3 bg-paper/95 px-1 py-2 backdrop-blur">
-        <div className="h-2 flex-1 overflow-hidden rounded-full bg-white ring-1 ring-line">
-          <div className="weave h-full bg-loom-600 transition-all" style={{ width: `${(answered / questions.length) * 100}%` }} />
+        <div className="h-2 flex-1 overflow-hidden rounded-full bg-surface ring-1 ring-line">
+          <div className="weave h-full bg-brand transition-all" style={{ width: `${(answered / questions.length) * 100}%` }} />
         </div>
         <span className="text-sm tabular-nums text-muted">
           {answered}/{questions.length} answered
@@ -130,7 +130,7 @@ export function QuizForm({
       </div>
 
       {questions.map((q, i) => (
-        <fieldset key={q.id} className="rounded-[var(--radius-panel)] border border-line bg-white p-5">
+        <fieldset key={q.id} className="rounded-[var(--radius-panel)] border border-line bg-surface p-5">
           <input type="hidden" name="questionId" value={q.id} />
           <legend className="sr-only">Question {i + 1}</legend>
           <p className="font-medium">

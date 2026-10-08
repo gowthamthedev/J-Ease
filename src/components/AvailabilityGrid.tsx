@@ -67,7 +67,7 @@ export function AvailabilityGrid({
                           "block h-10 w-full rounded-md border transition-colors",
                           on
                             ? "border-leaf-500 bg-leaf-500 text-white"
-                            : "border-line bg-white hover:border-leaf-500 hover:bg-leaf-50",
+                            : "border-line bg-surface hover:border-leaf-500 hover:bg-leaf-50",
                         )}
                       />
                     )}

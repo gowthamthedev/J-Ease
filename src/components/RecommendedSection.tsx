@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { formatDistanceToNow } from "date-fns";
@@ -31,9 +32,9 @@ export async function RecommendedSection({ user, hasSkills }: { user: CurrentUse
           {forMe.length === 0 ? (
             <Panel className="text-sm text-muted">No open requests fit your skills and travel distance right now.</Panel>
           ) : (
-            <ul className="flex flex-col gap-3">
-              {forMe.map(({ request, match }) => (
-                <li key={request.id} className="rounded-[var(--radius-panel)] border border-line bg-white p-4 sm:p-5">
+            <ul className="stagger flex flex-col gap-3">
+              {forMe.map(({ request, match }, i) => (
+                <li key={request.id} style={{ "--i": i } as CSSProperties} className="lift rounded-[var(--radius-panel)] border border-line bg-surface p-4 sm:p-5">
                   <div className="flex flex-col gap-4 sm:flex-row">
                     <div className="flex min-w-0 flex-1 gap-3">
                       <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-loom-50 text-loom-600">
@@ -157,7 +158,7 @@ export function TrendChips({ trends }: { trends: { skill: { id: string; name: st
         <li key={t.skill.id}>
           <Link
             href={`/search?q=${encodeURIComponent(t.skill.name)}`}
-            className="flex items-center gap-2 rounded-full border border-line bg-white py-1.5 pl-1.5 pr-3 text-sm hover:border-loom-200"
+            className="flex items-center gap-2 rounded-full border border-line bg-surface py-1.5 pl-1.5 pr-3 text-sm hover:border-loom-200"
           >
             <span className="flex size-7 items-center justify-center rounded-full bg-loom-50 text-loom-600">
               <CategoryIcon category={t.skill.category} className="size-4" />

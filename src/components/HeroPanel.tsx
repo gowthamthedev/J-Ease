@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import Link from "next/link";
 import { HandHeart } from "lucide-react";
 import { ScoreMeter } from "@/components/ScoreMeter";
@@ -26,7 +26,7 @@ export async function HeroPanel({ loggedIn }: { loggedIn: boolean }) {
         <p className="text-sm text-muted">Near Peelamedu, budget ₹300/hr</p>
         <ol className="mt-5 flex flex-col gap-4">
           {demo.map((m, i) => (
-            <li key={m.candidate.userId}>
+            <li key={m.candidate.userId} className="menu-in" style={{ "--i": i + 6 } as CSSProperties}>
               <Link href={`/providers/${m.candidate.userId}`} className="group flex items-start gap-3">
                 <span className="mt-2 w-4 text-sm font-semibold text-muted">{i + 1}</span>
                 <Avatar name={m.candidate.name} userId={m.candidate.userId} version={m.candidate.avatarVersion} />
@@ -75,10 +75,10 @@ export async function HeroPanel({ loggedIn }: { loggedIn: boolean }) {
       <p className="text-sm text-muted">Helpers on J-Ease</p>
       <p className="font-display text-lg font-semibold">Trusted by people nearby</p>
       <ul className="mt-5 flex flex-col gap-4">
-        {helpers.map((h) => {
+        {helpers.map((h, i) => {
           const top = h.skills[0];
           return (
-            <li key={h.id}>
+            <li key={h.id} className="menu-in" style={{ "--i": i + 6 } as CSSProperties}>
               <Link href={`/providers/${h.id}`} className="group flex items-start gap-3">
                 <Avatar name={h.name} userId={h.id} version={h.avatarVersion} />
                 <div className="min-w-0 flex-1">
@@ -103,9 +103,9 @@ export async function HeroPanel({ loggedIn }: { loggedIn: boolean }) {
 
 function Frame({ children }: { children: ReactNode }) {
   return (
-    <div className="relative self-center">
-      <div className="absolute -inset-3 -z-10 rotate-2 rounded-[28px] bg-loom-600" aria-hidden />
-      <div className="rounded-[var(--radius-panel)] border border-line bg-white p-5 shadow-xl">{children}</div>
+    <div className="relative animate-settle self-center" style={{ animationDelay: "280ms" }}>
+      <div className="hero-backing absolute -inset-3 -z-10 rounded-[28px] bg-brand" aria-hidden />
+      <div className="rounded-[var(--radius-panel)] border border-line bg-surface p-5 shadow-[0_30px_60px_-30px_rgb(13_31_134/0.45)]">{children}</div>
     </div>
   );
 }

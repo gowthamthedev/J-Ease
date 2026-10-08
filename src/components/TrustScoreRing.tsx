@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { cn } from "@/lib/cn";
 
 /** Circular gauge for the 0–100 trust score. */
@@ -20,7 +21,8 @@ export function TrustScoreRing({ score, size = 72, className }: { score: number;
           strokeLinecap="round"
           strokeDasharray={circumference}
           strokeDashoffset={circumference * (1 - value / 100)}
-          className={cn("transition-[stroke-dashoffset] duration-700", tone)}
+          className={cn("ring-draw", tone)}
+          style={{ "--full": circumference } as CSSProperties}
         />
       </svg>
       <span className="absolute inset-0 flex flex-col items-center justify-center leading-none">

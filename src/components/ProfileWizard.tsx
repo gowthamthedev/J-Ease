@@ -134,14 +134,14 @@ export function ProfileWizard({
                 onClick={() => goTo(i)}
                 className={cn(
                   "flex w-full items-center gap-2 rounded-[var(--radius-field)] border px-3 py-2 text-left text-sm transition-colors",
-                  i === step ? "border-loom-600 bg-loom-50 text-loom-700" : "border-line bg-white text-muted",
+                  i === step ? "border-loom-600 bg-loom-50 text-loom-700" : "border-line bg-surface text-muted",
                   reachable && i !== step && "hover:border-loom-200 hover:text-ink",
                 )}
               >
                 <span
                   className={cn(
                     "flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-bold",
-                    i === step ? "bg-loom-600 text-white" : i < furthest ? "bg-leaf-500 text-white" : "bg-paper",
+                    i === step ? "bg-brand text-white" : i < furthest ? "bg-leaf-500 text-white" : "bg-paper",
                   )}
                 >
                   {i < furthest && i !== step ? <Check className="size-3.5" /> : i + 1}
@@ -153,7 +153,7 @@ export function ProfileWizard({
         })}
       </ol>
 
-      <div className="rounded-[var(--radius-panel)] border border-line bg-white p-5 sm:p-6">
+      <div className="rounded-[var(--radius-panel)] border border-line bg-surface p-5 sm:p-6">
         {step === 0 && (
           <div className="flex flex-col gap-4">
             <Field label="Full name" htmlFor="name">

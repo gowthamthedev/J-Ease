@@ -56,6 +56,8 @@ export const getCurrentUser = cache(async () => {
       mode: true,
       onboarded: true,
       trustScore: true,
+      ratingAvg: true,
+      ratingCount: true,
     },
   });
   // Sessions from before a password reset are no longer valid.

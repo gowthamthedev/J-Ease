@@ -27,8 +27,8 @@ export function StatusTimeline({ reached, active }: { reached: number; active?: 
                 done
                   ? "border-leaf-500 bg-leaf-500 text-white"
                   : current
-                    ? "border-loom-600 bg-white text-loom-600"
-                    : "border-line bg-white text-muted",
+                    ? "border-loom-600 bg-surface text-loom-600"
+                    : "border-line bg-surface text-muted",
               )}
             >
               {done ? <Check className="size-4" /> : i + 1}

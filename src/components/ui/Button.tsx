@@ -5,12 +5,14 @@ import { cn } from "@/lib/cn";
 type Variant = "primary" | "secondary" | "ghost" | "danger" | "accent";
 type Size = "sm" | "md" | "lg";
 
+// Visual styles live in globals.css (.btn-*) because they use layered shadows,
+// gradients and a hover light-sweep that utilities can't express cleanly.
 const variantClass: Record<Variant, string> = {
-  primary: "bg-loom-600 text-white hover:bg-loom-700 shadow-[0_1px_0_0_var(--color-loom-800)]",
-  accent: "bg-turmeric-500 text-ink hover:bg-turmeric-400",
-  secondary: "bg-white text-ink border border-line hover:border-loom-200 hover:bg-loom-50",
-  ghost: "text-loom-600 hover:bg-loom-50",
-  danger: "bg-white text-chili-500 border border-chili-500/30 hover:bg-chili-50",
+  primary: "btn-primary btn-shine",
+  accent: "btn-accent btn-shine",
+  secondary: "btn-secondary",
+  ghost: "btn-ghost",
+  danger: "btn-danger",
 };
 
 const sizeClass: Record<Size, string> = {
@@ -20,18 +22,27 @@ const sizeClass: Record<Size, string> = {
 };
 
 export function buttonClass(variant: Variant = "primary", size: Size = "md", extra?: string) {
-  return cn(
-    "inline-flex items-center justify-center rounded-[var(--radius-field)] font-semibold transition-colors disabled:pointer-events-none disabled:opacity-50 whitespace-nowrap",
-    variantClass[variant],
-    sizeClass[size],
-    extra,
+  return cn("btn", variantClass[variant], sizeClass[size], extra);
+}
+
+function Spinner() {
+  return (
+    <svg viewBox="0 0 24 24" className="size-4 animate-spin" aria-hidden>
+      <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeOpacity="0.25" strokeWidth="3" />
+      <path d="M21 12a9 9 0 0 0-9-9" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+    </svg>
   );
 }
 
-type ButtonProps = ComponentProps<"button"> & { variant?: Variant; size?: Size };
+type ButtonProps = ComponentProps<"button"> & { variant?: Variant; size?: Size; loading?: boolean };
 
-export function Button({ variant, size, className, type = "button", ...rest }: ButtonProps) {
-  return <button type={type} className={buttonClass(variant, size, className)} {...rest} />;
+export function Button({ variant, size, className, type = "button", loading = false, disabled, children, ...rest }: ButtonProps) {
+  return (
+    <button type={type} className={buttonClass(variant, size, className)} disabled={disabled || loading} aria-busy={loading || undefined} {...rest}>
+      {loading && <Spinner />}
+      {children}
+    </button>
+  );
 }
 
 type LinkButtonProps = ComponentProps<typeof Link> & { variant?: Variant; size?: Size };

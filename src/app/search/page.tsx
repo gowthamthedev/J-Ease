@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import { List, Map as MapIcon, SearchX, SlidersHorizontal } from "lucide-react";
 import { ProviderCard } from "@/components/ProviderCard";
@@ -121,13 +122,13 @@ export default async function SearchPage(props: PageProps<"/search">) {
               )}
             </div>
             <div className="flex items-center gap-3">
-            <div className="flex rounded-[var(--radius-field)] border border-line bg-white p-0.5 text-sm" role="group" aria-label="View">
+            <div className="flex rounded-[var(--radius-field)] border border-line bg-surface p-0.5 text-sm" role="group" aria-label="View">
               {(["list", "map"] as const).map((v) => (
                 <Link
                   key={v}
                   href={viewHref(v)}
                   aria-current={(v === "map") === showMap ? "true" : undefined}
-                  className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 font-medium ${(v === "map") === showMap ? "bg-loom-600 text-white" : "text-muted hover:text-ink"}`}
+                  className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 font-medium ${(v === "map") === showMap ? "bg-brand text-white" : "text-muted hover:text-ink"}`}
                 >
                   {v === "map" ? <MapIcon className="size-4" /> : <List className="size-4" />}
                   {v === "map" ? "Map" : "List"}
@@ -175,9 +176,9 @@ export default async function SearchPage(props: PageProps<"/search">) {
                 Nobody within {f.km} km of {origin.name} matches. Here are the closest people offering{" "}
                 {skills.length === 1 ? skills[0].name : "this"} anywhere in Tamil Nadu. Many also help online.
               </div>
-              <ol className="flex flex-col gap-3">
-                {elsewhere.map((r) => (
-                  <li key={r.candidate.userId}>
+              <ol className="stagger flex flex-col gap-3">
+                {elsewhere.map((r, i) => (
+                  <li key={r.candidate.userId} style={{ "--i": i } as CSSProperties}>
                     <ProviderCard
                       result={r}
                       actions={
@@ -191,7 +192,7 @@ export default async function SearchPage(props: PageProps<"/search">) {
               </ol>
             </section>
           ) : results.length === 0 ? (
-            <div className="flex flex-col items-center gap-3 rounded-[var(--radius-panel)] border border-dashed border-line bg-white px-6 py-14 text-center">
+            <div className="flex flex-col items-center gap-3 rounded-[var(--radius-panel)] border border-dashed border-line bg-surface px-6 py-14 text-center">
               <SearchX className="size-8 text-muted" />
               <p className="font-semibold">
                 {unmatchedQuery ? `“${f.q}” doesn't match any skill on J-Ease yet.` : "Nobody matches these filters."}
@@ -212,9 +213,9 @@ export default async function SearchPage(props: PageProps<"/search">) {
               )}
             </div>
           ) : (
-            <ol className="flex flex-col gap-3">
+            <ol className="stagger flex flex-col gap-3">
               {results.map((r, i) => (
-                <li key={r.candidate.userId}>
+                <li key={r.candidate.userId} style={{ "--i": i } as CSSProperties}>
                   <ProviderCard
                     result={r}
                     rank={f.sort === "best" ? i + 1 : undefined}

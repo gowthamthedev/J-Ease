@@ -130,7 +130,7 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8 sm:px-6">
       {done === "password" && (
-        <p role="status" className="rounded-[var(--radius-field)] bg-leaf-50 px-4 py-3 text-sm text-leaf-700">
+        <p role="status" className="animate-slide-down rounded-[var(--radius-field)] bg-leaf-50 px-4 py-3 text-sm text-leaf-700">
           Your password has been changed and you&apos;re logged in. Other devices have been signed out.
         </p>
       )}
@@ -208,7 +208,7 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
         {activeTab === "for-you" ? (
           <RecommendedSection user={user} hasSkills={me._count.skills > 0} />
         ) : rows.length === 0 ? (
-          <div className="mt-4 rounded-[var(--radius-panel)] border border-dashed border-line bg-white p-8 text-center text-sm text-muted">
+          <div className="mt-4 rounded-[var(--radius-panel)] border border-dashed border-line bg-surface p-8 text-center text-sm text-muted">
             {activeTab === "jobs" ? (
               me._count.skills > 0 ? (
                 "No jobs yet. When someone invites you, it'll show up here."
@@ -235,7 +235,7 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
               <li key={`${r.id}-${r.detail}`}>
                 <Link
                   href={`/requests/${r.id}`}
-                  className="flex items-center gap-4 rounded-[var(--radius-field)] border border-line bg-white p-4 hover:border-loom-200"
+                  className="flex items-center gap-4 rounded-[var(--radius-field)] border border-line bg-surface p-4 hover:border-loom-200"
                 >
                   <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-loom-50 text-loom-600">
                     <CategoryIcon category={r.category} className="size-5" />

@@ -25,6 +25,10 @@ class Client {
     return res;
   }
   html = async (p) => (await this.req(p)).text();
+  async json(p, { method = "GET", body } = {}) {
+    const res = await this.req(p, body ? { method, body: JSON.stringify(body), headers: { "content-type": "application/json" } } : { method });
+    return { status: res.status, body: await res.json().catch(() => ({})) };
+  }
   async submit(path, marker, fields = {}) {
     const html = await this.html(path);
     const form = html.split("<form").slice(1).map((f) => f.split("</form>")[0]).find((f) => f.includes(marker));
@@ -63,8 +67,12 @@ const ranked = [...(await priya.html(page)).matchAll(/hover:text-loom-600" href=
 check(`Arjun ranked #1 (${ranked.slice(0, 3).join(" > ")})`, ranked[0] === "Arjun Mohan");
 
 // Invite
+const unreadBefore = (await arjun.json("/api/notifications")).body.unread;
 res = await priya.submit(page, `value="${arjunRow.id}"`);
 check("invite sent", (await db.match.findFirst({ where: { requestId, providerId: arjunRow.id } }))?.status === "INVITED");
+check("Arjun's bell shows the invite", (await arjun.json("/api/notifications")).body.unread === unreadBefore + 1);
+const chatUrl = `/api/requests/${requestId}/messages`;
+check("chat is closed before anyone accepts", (await priya.json(chatUrl)).status === 403);
 
 // Negative: Priya forging provider actions
 res = await priya.submit(page, 'value="CANCEL"', { action: "MARK_DONE" });
@@ -75,6 +83,25 @@ res = await arjun.submit(page, 'value="ACCEPT_INVITE"');
 let r = await db.serviceRequest.findUnique({ where: { id: requestId } });
 check(`Arjun accepted → ${r.status}`, r.status === "ACCEPTED" && r.providerId === arjunRow.id);
 check("flash shown after accept", (res.headers.get("location") ?? "").includes("done=accepted"));
+
+// Chat between the two of them
+const sent = await priya.json(chatUrl, { method: "POST", body: { body: "Hi Arjun! See you Saturday at 10?" } });
+check("Priya sends a chat message", sent.status === 200 && sent.body.message?.id);
+const since = new Date(Date.now() - 60_000).toISOString();
+const seen = await arjun.json(`${chatUrl}?after=${encodeURIComponent(since)}`);
+check("Arjun receives it by polling", seen.body.messages?.some((m) => m.body.startsWith("Hi Arjun")));
+const reply = await arjun.json(chatUrl, { method: "POST", body: { body: "Yes! Bring your guitar." } });
+check("Arjun replies", reply.status === 200);
+check("empty messages are rejected", (await arjun.json(chatUrl, { method: "POST", body: { body: "   " } })).status === 400);
+const karthik = new Client();
+await karthik.login("karthik@jease.test");
+check("outsiders can't read the chat", (await karthik.json(chatUrl)).status === 403);
+const priyaNotes = await db.notification.count({ where: { userId: r.seekerId, link: `${page}#chat`, read: false } });
+check("Priya got one message notification", priyaNotes === 1);
+await priya.html(page);
+check("opening the request marks its notifications read", (await db.notification.count({ where: { userId: r.seekerId, link: { startsWith: page }, read: false } })) === 0);
+await arjun.json("/api/notifications", { method: "POST", body: { all: true } });
+check("mark all as read clears the bell", (await arjun.json("/api/notifications")).body.unread === 0);
 
 // Negative: confirm before done
 res = await priya.submit(page, 'value="CANCEL"', { action: "CONFIRM" });

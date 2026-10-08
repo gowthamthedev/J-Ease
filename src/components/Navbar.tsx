@@ -3,6 +3,7 @@ import { LogOut } from "lucide-react";
 import { logout } from "@/actions/auth";
 import { DemoSwitcher } from "@/components/DemoSwitcher";
 import { Logo } from "@/components/Logo";
+import { NotificationBell } from "@/components/NotificationBell";
 import { Avatar } from "@/components/ui/Avatar";
 import { LinkButton } from "@/components/ui/Button";
 import { db } from "@/lib/db";
@@ -22,7 +23,10 @@ async function demoPersonas() {
 
 export async function Navbar() {
   const user = await getCurrentUser();
-  const personas = isDemoMode() ? await demoPersonas() : [];
+  const [personas, unread] = await Promise.all([
+    isDemoMode() ? demoPersonas() : [],
+    user ? db.notification.count({ where: { userId: user.id, read: false } }) : 0,
+  ]);
 
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-white/90 backdrop-blur">
@@ -48,6 +52,8 @@ export async function Navbar() {
           {personas.length > 0 && <DemoSwitcher personas={personas} currentEmail={user?.email} />}
           {user ? (
             <>
+              {/* Keyed by user so switching demo personas resets the bell. */}
+              <NotificationBell key={user.id} initialUnread={unread} />
               <Link href={`/providers/${user.id}`} className="flex items-center gap-2" title="Your public profile">
                 <Avatar name={user.name} size="sm" />
                 <span className="hidden text-sm font-medium lg:inline">{user.name.split(" ")[0]}</span>

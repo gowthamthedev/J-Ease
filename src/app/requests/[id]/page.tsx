@@ -19,6 +19,7 @@ import {
 import { inviteProvider } from "@/actions/requests";
 import { endorseSkill } from "@/actions/reviews";
 import { ActionButton } from "@/components/ActionButton";
+import { ChatPanel } from "@/components/ChatPanel";
 import { CategoryIcon } from "@/components/CategoryIcon";
 import { ProviderCard } from "@/components/ProviderCard";
 import { RatingForm } from "@/components/RatingForm";
@@ -32,6 +33,7 @@ import { Button, LinkButton } from "@/components/ui/Button";
 import { Panel, PanelTitle } from "@/components/ui/Panel";
 import { formatRange } from "@/lib/availability";
 import { MAX_INVITES, STATUS_LABELS, URGENCY_LABELS, type MatchStatus, type RequestStatus, type Urgency } from "@/lib/constants";
+import { CHAT_STATUSES, listMessages } from "@/lib/chat";
 import { db } from "@/lib/db";
 import { matchesForRequest, parseBreakdown } from "@/lib/requests";
 import { timelineStep } from "@/lib/requestMachine";
@@ -99,6 +101,15 @@ export default async function RequestPage(props: PageProps<"/requests/[id]">) {
   const other = isSeeker ? request.provider : request.seeker;
   const seekerFirst = request.seeker.name.split(" ")[0];
   const providerFirst = request.provider?.name.split(" ")[0] ?? "";
+
+  const chatOpen = (isSeeker || isProvider) && !!request.provider && CHAT_STATUSES.includes(status);
+  const messages = chatOpen ? await listMessages(request.id) : [];
+
+  // Opening the request counts as reading its notifications.
+  await db.notification.updateMany({
+    where: { userId: user.id, read: false, link: { startsWith: `/requests/${request.id}` } },
+    data: { read: true },
+  });
 
   const flashDone = typeof params.done === "string" ? FLASH[params.done] : null;
   const flashError = typeof params.error === "string" ? params.error : null;
@@ -243,6 +254,15 @@ export default async function RequestPage(props: PageProps<"/requests/[id]">) {
             )}
           </div>
         </Panel>
+      )}
+
+      {chatOpen && other && (
+        <ChatPanel
+          requestId={request.id}
+          meId={user.id}
+          otherName={other.name}
+          initial={messages}
+        />
       )}
 
       {/* Reviews and endorsement */}

@@ -66,6 +66,10 @@ export const reviewSchema = z.object({
   tags: z.array(z.string()).max(5),
 });
 
+export const messageSchema = z.object({
+  body: z.string().trim().min(1, "Type a message first.").max(1000, "Keep messages under 1000 characters."),
+});
+
 export const availabilitySchema = z.array(z.string().regex(/^[0-6]:(morning|afternoon|evening)$/)).max(21);
 
 /** First validation message, phrased for the user. */

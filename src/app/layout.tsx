@@ -24,11 +24,13 @@ const instrument = Instrument_Sans({
   subsets: ["latin"],
 });
 
-// Only used for the "ease" wordmark, to match the brand logo.
+// Only used for the "ease" wordmark, to match the brand logo. Not preloaded, so it
+// never competes with the body and heading fonts on first paint.
 const montserrat = Montserrat({
   variable: "--font-montserrat",
   subsets: ["latin"],
   weight: ["500", "700"],
+  preload: false,
 });
 
 export const metadata: Metadata = {

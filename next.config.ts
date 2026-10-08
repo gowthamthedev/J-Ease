@@ -9,6 +9,8 @@ import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
 const PRIVATE_NETWORKS = ["192.168.*.*", "10.*.*.*", "172.*.*.*"];
 
 const base: NextConfig = {
+  // Note: experimental.inlineCss was measured and rejected: it duplicates the CSS in the
+  // RSC payload (page HTML 26 KB -> 68 KB gzipped on every visit) for no reliable gain.
   // The service worker must always be re-checked so app updates reach installed users.
   async headers() {
     return [

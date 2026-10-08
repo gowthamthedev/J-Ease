@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { CATEGORIES } from "@/lib/constants";
 import { LOCALITIES, REGIONS, distanceKm } from "@/lib/geo";
 import { SKILLS } from "../prisma/data/skills";
-import { buildShowcasePlan } from "../prisma/showcase/plan";
+import { EVERYDAY_SKILLS, HUB_COVERAGE, buildShowcasePlan } from "../prisma/showcase/plan";
 
 const plan = buildShowcasePlan();
 const offered = new Set(plan.users.flatMap((u) => u.skills.map((s) => s.slug)));
@@ -28,6 +28,15 @@ describe("showcase dataset", () => {
   it("offers every skill in the catalog and every category", () => {
     for (const s of SKILLS) expect(offered.has(s.slug), s.slug).toBe(true);
     for (const c of CATEGORIES) expect(plan.openRequests.some((r) => SKILLS.find((s) => s.slug === r.slug)?.category === c), c).toBe(true);
+  });
+
+  it("has a local helper for everyday services in each big city", () => {
+    for (const [hub, depth] of HUB_COVERAGE) {
+      const local = plan.users.filter((u) => u.region === hub || u.locality === hub);
+      for (const slug of EVERYDAY_SKILLS.slice(0, depth)) {
+        expect(local.some((u) => u.skills.some((s) => s.slug === slug)), `${slug} in ${hub}`).toBe(true);
+      }
+    }
   });
 
   it("spreads helpers across Tamil Nadu", () => {

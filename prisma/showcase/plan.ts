@@ -75,6 +75,22 @@ function rng(seed: number) {
   };
 }
 
+/** Services people look for most often, in priority order. */
+export const EVERYDAY_SKILLS = [
+  "plumbing", "electrical", "mathematics", "spoken-english", "phone-repair", "tailoring", "yoga", "ac-service",
+  "laptop-repair", "deep-cleaning", "bike-repair", "fitness", "cooking", "carpentry", "bridal-makeup", "homework-help",
+  "appliance-repair", "physics", "python", "guitar", "car-driving", "pest-control", "haircut", "babysitting", "photography",
+];
+
+/** How many of EVERYDAY_SKILLS each hub gets locally (Coimbatore/Chennai are regions, the rest towns). */
+export const HUB_COVERAGE: [string, number][] = [
+  ["Coimbatore", 25],
+  ["Chennai", 25],
+  ["Madurai", 8],
+  ["Tiruchirappalli", 6],
+  ["Salem", 6],
+];
+
 const BIG_TOWNS = new Set(["Madurai", "Tiruchirappalli", "Salem", "Tiruppur", "Erode", "Vellore", "Tirunelveli", "Thoothukudi", "Thanjavur", "Hosur"]);
 
 export function buildShowcasePlan(seed = 2026, helperCount = 150, jobCount = 420): ShowcasePlan {
@@ -98,13 +114,40 @@ export function buildShowcasePlan(seed = 2026, helperCount = 150, jobCount = 420
     const w = l.region === "Coimbatore" || l.region === "Chennai" ? 3 : BIG_TOWNS.has(l.name) ? 3 : 1;
     for (let i = 0; i < w; i++) weighted.push(l);
   }
+  // Every locality once, then the rest weighted toward cities; make sure each hub has enough residents.
   const homes = shuffle([...LOCALITIES, ...shuffle(weighted)]).slice(0, helperCount);
+  for (const [hub, depth] of HUB_COVERAGE) {
+    const inHub = (l: Locality) => l.region === hub || l.name === hub;
+    const hubLocalities = LOCALITIES.filter(inHub);
+    let have = homes.filter(inHub).length;
+    for (let i = homes.length - 1; i >= 0 && have < depth; i--) {
+      // Swap out residents of over-represented minor towns (never the last one in a town).
+      const h = homes[i];
+      if (inHub(h) || HUB_COVERAGE.some(([other]) => h.region === other || h.name === other)) continue;
+      if (homes.filter((x) => x.name === h.name).length < 2) continue;
+      homes[i] = hubLocalities[have % hubLocalities.length];
+      have++;
+    }
+  }
 
-  // Every skill gets at least one helper; extra skills stay within the helper's main category.
-  const skillQueue = shuffle([...SKILLS]);
-  const primary: SkillSeed[] = [];
-  for (let i = 0; i < helperCount; i++) primary.push(skillQueue[i % skillQueue.length]);
-  const leftovers = skillQueue.slice(helperCount);
+  // Everyday services get a local helper in the big cities first; then every other
+  // skill gets at least one helper somewhere. Extra skills stay within the main category.
+  const bySlug = new Map(SKILLS.map((sk) => [sk.slug, sk]));
+  const primary: (SkillSeed | undefined)[] = new Array(helperCount).fill(undefined);
+  const used = new Set<string>();
+  for (const [hub, depth] of HUB_COVERAGE) {
+    const residents = homes.map((h, i) => ({ h, i })).filter(({ h, i }) => primary[i] === undefined && (h.region === hub || h.name === hub));
+    EVERYDAY_SKILLS.slice(0, depth).forEach((slug, n) => {
+      const slot = residents[n];
+      if (!slot) return;
+      primary[slot.i] = bySlug.get(slug)!;
+      used.add(slug);
+    });
+  }
+  const skillQueue = shuffle(SKILLS.filter((sk) => !used.has(sk.slug)));
+  let next = 0;
+  for (let i = 0; i < helperCount; i++) if (!primary[i]) primary[i] = skillQueue[next++ % skillQueue.length];
+  const leftovers = skillQueue.slice(next);
 
   const usedNames = new Set<string>();
   const users: PlanUser[] = homes.map((home, i) => {
@@ -113,7 +156,7 @@ export function buildShowcasePlan(seed = 2026, helperCount = 150, jobCount = 420
     while (usedNames.has(name));
     usedNames.add(name);
 
-    const main = primary[i];
+    const main = primary[i]!;
     const profile = CATEGORY_PROFILES[main.category];
     const sameCategory = SKILLS.filter((sk) => sk.category === main.category && sk.slug !== main.slug);
     const extras = shuffle(sameCategory).slice(0, rand() < 0.55 ? int(1, 2) : 0);
@@ -161,6 +204,7 @@ export function buildShowcasePlan(seed = 2026, helperCount = 150, jobCount = 420
 
   // Skills that didn't get a main helper join someone in the same category (or anyone).
   for (const sk of leftovers) {
+    if (users.some((u) => u.skills.some((x) => x.slug === sk.slug))) continue; // already offered as someone's extra skill
     const pool = users.filter((u) => SKILLS.find((x) => x.slug === u.skills[0].slug)!.category === sk.category && u.skills.length < 3);
     const u = pool.length ? pick(pool) : pick(users);
     const p = CATEGORY_PROFILES[sk.category];

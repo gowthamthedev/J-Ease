@@ -87,10 +87,19 @@ Real users only. It's hosted on **Vercel** with a **Neon Postgres** database (Si
 
 - **Deploys automatically** on every push to `main`. The build (`scripts/vercel-build.mjs`) applies database migrations, loads the skills catalog and quiz questions (safe to re-run, never deletes users), then builds Next.js.
 - **Two databases, one data model.** The laptop keeps SQLite for the offline demo. Vercel uses `prisma/postgres/schema.prisma`, which is generated from `prisma/schema.prisma` by `npm run pg:schema`. A unit test fails if they drift. After changing the models, run `npm run pg:schema` and add a new Postgres migration folder under `prisma/postgres/migrations/` (generate its SQL with `prisma migrate diff`).
-- **Environment variables (Vercel → Settings):** `SESSION_SECRET` and `DEMO_MODE=false` set by hand. `DATABASE_URL`, `DATABASE_URL_UNPOOLED` and related variables are added by the Neon integration.
+- **Environment variables (Vercel → Settings):**
+  - Set by hand: `SESSION_SECRET`, `DEMO_MODE=false`, and `APP_URL=https://jease.vercel.app` (used in password-reset links).
+  - Added by the Neon integration: `DATABASE_URL`, `DATABASE_URL_UNPOOLED` and related variables.
+  - For password-reset emails: `GMAIL_USER` (the Gmail address) and `GMAIL_APP_PASSWORD`. That's a Google *App password* (Google Account → Security → 2-Step Verification → App passwords), never your normal password. Without them, the reset page still answers but no email is sent. Locally, the reset link is shown on screen instead.
 - **Backups:** Neon keeps restore history for the database (Vercel → Storage → jease-db).
 - On the live site, the demo menu is off, logins and sign-ups are rate-limited, cookies are `Secure`, and other people's map pins are shown at an approximate spot (about 550 m).
 - There is no password reset yet, so ask friends to remember their passwords.
+
+### Accounts, photos and the app
+
+- **Passwords:** an eye button shows or hides the password. **Forgot password** emails a single-use link that expires in 30 minutes. Only a hash of it is stored, the answer is the same whether or not the email exists, requests are rate-limited, and resetting signs the account out on other devices.
+- **Photos:** go to *Edit profile → Photos* for a profile photo (shown everywhere instead of initials) and up to 4 work photos with captions. Photos are resized in the browser, checked by their file signature (JPEG/PNG/WebP only) on the server, and stored in their own database tables.
+- **Install as an app (PWA):** Chrome and Edge on Android and desktop show an *Install* banner. On iPhone it's Share → *Add to Home Screen*. The app opens full-screen at the dashboard, has shortcuts (Find help, Post a request, Dashboard), and shows a friendly page when offline.
 
 ### Showcase data on the live site
 
@@ -128,7 +137,7 @@ If the hosted site is ever unavailable, the laptop can serve a separate real-dat
 | `npm run dev` | Starts the app in development mode |
 | `npm run db:setup` | First run: applies migrations and loads the demo data |
 | `npm run db:reset` | Restores the demo data (safe while the dev server is running) |
-| `npm run test` | Unit tests: matching, trust, availability, search, request state machine, catalog, showcase data (60 tests) |
+| `npm run test` | Unit tests: matching, trust, availability, search, request state machine, catalog, showcase data, uploads and reset tokens (66 tests) |
 | `npm run e2e` | Runs the whole demo flow plus chat, quiz and offers against the running dev server. Run `npm run db:reset` before and after |
 | `npm run typecheck` / `npm run lint` | TypeScript and ESLint |
 | `npm run build` | Production build |

@@ -1,8 +1,49 @@
-# J-Ease
+# J-Ease · Jobs Made Easy
 
-J-Ease helps people in Coimbatore find neighbours and students who can teach, fix, design or help with something nearby. It was built for HACKNOVA 2026 (problem HN-WEB-02, Intelligent Local Skill & Service Exchange).
+J-Ease is a local skill and service exchange for Coimbatore. Students and neighbours list what they can teach, fix or build. People who need help get a ranked list of matches, and each match comes with the reasons behind its rank. Built for **HACKNOVA 2026, problem HN-WEB-02: Intelligent Local Skill & Service Exchange Platform**.
 
-Here's how it works: you create a profile, search for a skill or post a request, and get a ranked list of matches. You send the request, the provider accepts, you chat, the job gets done, and both of you rate each other. Each match shows why it ranked where it did: skill fit, distance, availability overlap, trust score, verification and price.
+> Create profile → Search / request → Match → Accept → Complete → Rate
+
+## What it does
+
+| Problem statement asks for | Where it is in J-Ease |
+| --- | --- |
+| User profile, skills, location, availability | 4-step profile setup: area picker plus click-on-map, travel radius, skills with level and rate, weekly free-time grid |
+| Skill search | Typo-tolerant search ("gitar" finds Guitar, "fan repair" finds Electrical Repair) with filters for distance, day, rate, rating and verification. List and map views |
+| Intelligent matching | Explainable 0–100 score from six factors, with a per-factor breakdown on every match |
+| Request → acceptance → completion | Invite up to 3 providers. The provider accepts and marks the work done, then the seeker confirms. Providers can also offer to help |
+| Rating / reputation | Two-way reviews with tags, plus a Bayesian trust score that updates immediately |
+| Recommendation engine | "Requests you'd be great for" for providers, "People who booked X also booked Y" for seekers, and trending skills nearby |
+| Location-based matching | Distance decay, each provider's travel radius, and Leaflet/OpenStreetMap maps |
+| Availability matching | Minute-level overlap between the requested slot and each provider's weekly availability |
+| Skill verification | 5-question quizzes (random draw, graded on the server, 60 s retry cooldown) plus endorsements from clients after completed jobs |
+| Trust and safety | Every action is checked against a tested state machine on the server. Chat is private to the two people on an accepted job. Live notifications |
+
+## How the intelligence works
+
+### Match score (`src/lib/matching.ts`)
+Each provider is scored against a request on six components, each between 0 and 1:
+
+| Component | How it's calculated | Weight (normal / urgent) |
+| --- | --- | --- |
+| Skill fit | Exact or related skill (1 or 0.55) × level factor, plus keyword overlap with their description | 30% / 25% |
+| Distance | `exp(-km / 6)`. Ignored for online sessions | 20% / 25% |
+| Free at that time | Minutes of overlap ÷ session length (or weekly free hours if no time was picked) | 20% / 30% |
+| Trust score | Trust ÷ 100 | 20% / 15% |
+| Verification | Quiz + endorsements tier (0 to 1) | 5% / 2.5% |
+| Price | 1 if within budget, scaled down when over | 5% / 2.5% |
+
+People outside their own travel radius, or with the wrong session type, are excluded. Newcomers with fewer than 3 reviews get a **+4 boost** so new talent gets seen. Every result comes with readable reasons such as "800 m away", "Free Saturday 10 am–11 am" or "₹100 over budget".
+
+### Trust score (`src/lib/reputation.ts`)
+`trust = 100 × (0.55·rating + 0.20·completion + 0.15·verified skills + 0.10·experience)`
+
+The rating part is a **Bayesian average** that starts from 3.8★ as if there were 5 reviews already. That way one 5★ review can't outrank 21 reviews averaging 4.8★. Profiles show the full breakdown.
+
+### Recommendations (`src/lib/recommend.ts`)
+- **For providers:** open requests scored with the same engine, from the provider's side.
+- **For seekers:** item-to-item co-occurrence over completed bookings ("5 people who booked Resume Review also booked Guitar"), followed by the best nearby providers for each suggestion.
+- **Trending:** the most-requested skills within 5 km in the last 30 days.
 
 ## Run it locally
 
@@ -14,6 +55,31 @@ cp .env.example .env        # then set SESSION_SECRET to a long random string
 npm run db:setup            # creates the SQLite database and loads demo data
 npm run dev                 # http://localhost:3000
 ```
+
+### Demo accounts
+Every seeded account uses the password **`demo123`**. You can also switch with the yellow **Demo: log in as…** menu.
+
+| Account | Role in the demo |
+| --- | --- |
+| `priya@jease.test` | Seeker, PSG Tech student in Peelamedu |
+| `arjun@jease.test` | Guitar teacher 800 m from Priya. Ranks #1 for her request |
+| `karthik@jease.test` | Expert guitarist, but 8 km away and over budget |
+| `meena@jease.test` | Tailor who gets matching open requests recommended |
+| `senthil@jease.test` | Shop owner with an open guitar request |
+
+## 5-minute demo script
+
+1. **Landing:** the live ranking card, stats, categories and "Trending near Gandhipuram".
+2. **Create a profile:** sign up, go through the 4 setup steps (click the map, add a skill, tick Saturday morning) and see the public profile.
+3. **Search:** log in as Priya, search "gitar" (typo on purpose), tick **Verified skills only**, switch to **Map**.
+4. **Request and match:** post "Beginner guitar lessons", next Saturday at 10:00 with a ₹300 budget. Arjun ranks #1. Open **Why Arjun ranked #1** and explain why Rohan (5★ from one review, 12 km away) and Divya (not free on Saturdays) rank lower. **Send request.**
+5. **Accept:** switch to Arjun. The bell shows the invite. **Accept request**, then chat: "See you at 10!"
+6. **Complete:** Arjun clicks **Mark work done**, then Priya clicks **Confirm it's done**.
+7. **Rate:** Priya gives 5★ with tags and endorses Guitar. The screen shows Arjun's trust score going up.
+8. **Bonus:** as Arjun, the Dashboard **Recommended** tab shows Senthil's request (**Offer to help**). Take the Photography quiz and earn the badge live.
+9. **Close:** recap the innovations (explainable matching, Bayesian trust, availability overlap, verification levels, newcomer boost, two-sided recommendations).
+
+Run `npm run db:reset` before each rehearsal. It takes about 4 seconds and is safe while the server is running.
 
 ## Testing from other laptops (same network)
 
@@ -30,13 +96,22 @@ npm run dev                 # http://localhost:3000
 | `npm run dev` | Starts the app in development mode |
 | `npm run db:setup` | First run: applies migrations and loads the demo data |
 | `npm run db:reset` | Restores the demo data (safe while the dev server is running) |
-| `npx tsx scripts/demo-ranking.ts` | Prints the ranked matches for the showcase guitar request |
-| `npm run test` | Runs the unit tests (matching, reputation, availability, request flow) |
-| `npm run e2e` | Runs the full demo flow against the running dev server (then `npm run db:reset`) |
-| `npm run typecheck` | TypeScript check |
-| `npm run lint` | ESLint |
+| `npm run test` | Unit tests: matching, trust, availability, search, request state machine (47 tests) |
+| `npm run e2e` | Runs the whole demo flow plus chat, quiz and offers against the running dev server. Run `npm run db:reset` before and after |
+| `npm run typecheck` / `npm run lint` | TypeScript and ESLint |
 | `npm run build` | Production build |
+| `npx tsx scripts/demo-ranking.ts` | Prints the ranked matches for the showcase guitar request |
+| `node scripts/screenshots.mjs` | Full-page screenshots of key screens using headless Microsoft Edge |
 
-## Tech
+## Tech and structure
 
-Next.js (App Router) · TypeScript · Prisma with SQLite · Tailwind CSS · Leaflet with OpenStreetMap tiles · Vitest
+Next.js 16 (App Router, Server Actions) · React 19 · TypeScript · Prisma 6 with SQLite · Tailwind CSS 4 · Leaflet with OpenStreetMap · Fuse.js · Zod · Vitest. The UI components are hand-written; there's no component library.
+
+```
+prisma/            schema, migrations, seed + original demo data (people, skills, quiz banks)
+src/app/           pages: landing, search, profile setup, providers, requests, dashboard, quizzes, API routes
+src/actions/       server actions (auth, profile, requests, reviews, verification)
+src/lib/           matching, reputation, recommendations, search, state machine, geo, availability
+src/components/    UI: score meter, maps, chat, notification bell, rating form, quiz…
+tests/             unit tests     scripts/   e2e flow, demo ranking, screenshots
+```

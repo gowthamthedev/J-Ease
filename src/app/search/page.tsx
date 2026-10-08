@@ -35,7 +35,7 @@ export default async function SearchPage(props: PageProps<"/search">) {
 
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
-      <form className="grid gap-6 lg:grid-cols-[260px_1fr]">
+      <form className="grid grid-cols-1 gap-6 lg:grid-cols-[260px_1fr]">
         <aside className="order-2 flex flex-col gap-4 lg:order-1">
           <div className="flex items-center gap-2 text-sm font-semibold">
             <SlidersHorizontal className="size-4" /> Filters
@@ -141,7 +141,7 @@ export default async function SearchPage(props: PageProps<"/search">) {
             </div>
             {showMap && <input type="hidden" name="view" value="map" />}
             <label className="flex items-center gap-2 text-sm">
-              <span className="text-muted">Sort by</span>
+              <span className="whitespace-nowrap text-muted">Sort by</span>
               <Select name="sort" defaultValue={f.sort} className="h-9 w-40">
                 {SORTS.map((s) => (
                   <option key={s} value={s}>

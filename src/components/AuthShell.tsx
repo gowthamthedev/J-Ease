@@ -4,7 +4,7 @@ import { isDemoMode } from "@/lib/session";
 
 export function AuthShell({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
   return (
-    <main className="mx-auto grid w-full max-w-5xl flex-1 items-center gap-10 px-4 py-12 sm:px-6 md:grid-cols-[1fr_420px]">
+    <main className="mx-auto grid w-full max-w-5xl flex-1 grid-cols-1 items-center gap-10 px-4 py-12 sm:px-6 md:grid-cols-[1fr_420px]">
       <div className="hidden md:block">
         <p className="font-display text-4xl font-bold leading-tight text-loom-700">
           Your neighbourhood knows more than you think.

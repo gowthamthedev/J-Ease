@@ -40,7 +40,7 @@ export default async function Home() {
 
   return (
     <main>
-      <section className="mx-auto grid w-full max-w-6xl gap-12 px-4 pb-16 pt-14 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:pt-20">
+      <section className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-12 px-4 pb-16 pt-14 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:pt-20">
         <div className="flex flex-col justify-center">
           <h1 className="font-display text-5xl font-extrabold leading-[1.02] text-ink sm:text-6xl">
             Someone two streets away can fix that.

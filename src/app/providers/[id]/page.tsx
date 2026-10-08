@@ -2,6 +2,8 @@ import { notFound } from "next/navigation";
 import { formatDistanceToNow } from "date-fns";
 import { BadgeCheck, CalendarCheck, MapPin, PartyPopper, Pencil, Route } from "lucide-react";
 import { quizSkillIds } from "@/lib/quiz";
+import { trustFor } from "@/lib/stats";
+import { TrustBreakdown } from "@/components/TrustBreakdown";
 import { AvailabilityGrid } from "@/components/AvailabilityGrid";
 import { AreaMap } from "@/components/map/AreaMap";
 import { CategoryIcon } from "@/components/CategoryIcon";
@@ -39,6 +41,7 @@ export default async function ProviderPage(props: PageProps<"/providers/[id]">) 
 
   const isSelf = viewer?.id === person.id;
   const quizIds = isSelf ? await quizSkillIds() : new Set<string>();
+  const trust = await trustFor(db, person.id);
   const distance = viewer && !isSelf ? distanceKm(viewer, person) : null;
   const firstName = person.name.split(" ")[0];
   const requestHref = (skillId?: string) =>
@@ -91,7 +94,7 @@ export default async function ProviderPage(props: PageProps<"/providers/[id]">) 
         </div>
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.4fr_1fr]">
         <div className="flex flex-col gap-6">
           {person.bio && (
             <Panel>
@@ -176,6 +179,12 @@ export default async function ProviderPage(props: PageProps<"/providers/[id]">) 
         </div>
 
         <div className="flex flex-col gap-6">
+          <Panel>
+            <PanelTitle>How the trust score is built</PanelTitle>
+            <div className="mt-3">
+              <TrustBreakdown input={trust.input} parts={trust.parts} bayes={trust.bayes} score={trust.score} />
+            </div>
+          </Panel>
           <Panel>
             <PanelTitle>Usually free</PanelTitle>
             <div className="mt-3">

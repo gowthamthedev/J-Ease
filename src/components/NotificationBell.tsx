@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { formatDistanceToNow } from "date-fns";
 import { Bell } from "lucide-react";
+import { PushToggle } from "@/components/PushToggle";
 import { cn } from "@/lib/cn";
 
 type Item = { id: string; text: string; link: string; read: boolean; createdAt: string };
@@ -38,6 +39,14 @@ export function NotificationBell({ initialUnread }: { initialUnread: number }) {
       if (!document.hidden) void load();
     }, POLL_MS);
     return () => clearInterval(timer);
+  }, [load]);
+
+  // A push arrived while the app is open: update the bell now instead of waiting for the next poll.
+  useEffect(() => {
+    if (!("serviceWorker" in navigator)) return;
+    const onMessage = (e: MessageEvent) => e.data?.type === "jease-push" && void load();
+    navigator.serviceWorker.addEventListener("message", onMessage);
+    return () => navigator.serviceWorker.removeEventListener("message", onMessage);
   }, [load]);
 
   useEffect(() => {
@@ -131,6 +140,7 @@ export function NotificationBell({ initialUnread }: { initialUnread: number }) {
               </li>
             ))}
           </ul>
+          <PushToggle compact />
         </div>
       )}
     </div>

@@ -41,19 +41,35 @@ model User {
   acceptedCount  Int      @default(0)
   createdAt      DateTime @default(now())
 
-  skills           UserSkill[]
-  availability     Availability[]
-  requests         ServiceRequest[] @relation("SeekerRequests")
-  jobs             ServiceRequest[] @relation("ProviderJobs")
-  matches          Match[]
-  messages         Message[]
-  reviewsGiven     Review[]         @relation("ReviewsGiven")
-  reviewsReceived  Review[]         @relation("ReviewsReceived")
-  endorsementsMade Endorsement[]
-  notifications    Notification[]
-  avatar           Avatar?
-  photos           WorkPhoto[]
-  passwordResets   PasswordReset[]
+  skills            UserSkill[]
+  availability      Availability[]
+  requests          ServiceRequest[]   @relation("SeekerRequests")
+  jobs              ServiceRequest[]   @relation("ProviderJobs")
+  matches           Match[]
+  messages          Message[]
+  reviewsGiven      Review[]           @relation("ReviewsGiven")
+  reviewsReceived   Review[]           @relation("ReviewsReceived")
+  endorsementsMade  Endorsement[]
+  notifications     Notification[]
+  avatar            Avatar?
+  photos            WorkPhoto[]
+  passwordResets    PasswordReset[]
+  pushSubscriptions PushSubscription[]
+}
+
+// One row per device/browser that allowed push notifications.
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  userAgent String   @default("")
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 // Images live in their own tables so ordinary user queries never load them.

@@ -14,6 +14,7 @@ import { db } from "@/lib/db";
 import { quizSkillIds } from "@/lib/quiz";
 import { jobsAwaitingMyReview } from "@/lib/requests";
 import { requireUser } from "@/lib/session";
+import { PushToggle } from "@/components/PushToggle";
 
 const STATUS_TONE: Record<RequestStatus, BadgeTone> = {
   OPEN: "loom",
@@ -133,6 +134,7 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
           Your password has been changed and you&apos;re logged in. Other devices have been signed out.
         </p>
       )}
+      <PushToggle promptOnly />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-3xl font-bold">Hi, {user.name.split(" ")[0]}</h1>

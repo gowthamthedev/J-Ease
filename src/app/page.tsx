@@ -25,7 +25,8 @@ export default async function Home() {
   const viewer = await getCurrentUser();
   const trendOrigin = viewer?.locality ? viewer : findLocality("Gandhipuram")!;
   const trendArea = viewer?.locality || "Coimbatore";
-  const [providerCount, completedCount, skillRows, trending] = await Promise.all([
+  const [memberCount, providerCount, completedCount, skillRows, trending] = await Promise.all([
+    db.user.count({ where: { onboarded: true } }),
     db.user.count({ where: { skills: { some: {} } } }),
     db.serviceRequest.count({ where: { status: "COMPLETED" } }),
     db.userSkill.findMany({ select: { skill: { select: { category: true } } } }),
@@ -79,14 +80,15 @@ export default async function Home() {
       </section>
 
       <section className="border-y border-line bg-white">
-        <div className="mx-auto grid w-full max-w-6xl grid-cols-3 divide-x divide-line px-4 sm:px-6">
+        <div className="mx-auto grid w-full max-w-6xl grid-cols-2 divide-line px-4 sm:grid-cols-4 sm:divide-x sm:px-6">
           {[
+            { n: memberCount, label: "people on J-Ease" },
             { n: providerCount, label: "people offering skills" },
             { n: CATEGORIES.length, label: "kinds of help" },
             { n: completedCount, label: "jobs completed" },
           ].map((s) => (
             <div key={s.label} className="px-4 py-6 text-center">
-              <p className="font-display text-3xl font-bold text-loom-700">{s.n}</p>
+              <p className="font-display text-3xl font-bold text-loom-700">{s.n.toLocaleString("en-IN")}</p>
               <p className="text-sm text-muted">{s.label}</p>
             </div>
           ))}

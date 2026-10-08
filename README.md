@@ -15,6 +15,14 @@ npm run db:setup            # creates the SQLite database and loads demo data
 npm run dev                 # http://localhost:3000
 ```
 
+## Testing from other laptops (same network)
+
+1. On the host laptop, run `npm run dev` and note the **Network** address it prints, e.g. `http://172.26.0.171:3000`.
+2. Teammates on the same Wi-Fi/LAN open that address in their browser. Nothing to install.
+3. Everyone shares the same data. Each browser has its own login, so one person can be Priya and another Arjun.
+4. "Use my location" needs HTTPS, so it won't work over a LAN address. Pick the area from the list instead.
+5. If the page doesn't load, the network may block device-to-device traffic. Turn on Windows Mobile Hotspot on the host, have teammates join it, and use `http://192.168.137.1:3000`.
+
 ## Useful scripts
 
 | Command | What it does |

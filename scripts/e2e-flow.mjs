@@ -1,0 +1,116 @@
+// End-to-end check of the core flow against a running dev server (npm run dev).
+// Search/Request → Match → Invite → Accept → Done → Confirm → Rate → Endorse.
+// Run with: npm run e2e   (then npm run db:reset to clean up)
+import { createRequire } from "node:module";
+const require = createRequire(`${process.cwd()}/package.json`);
+const { PrismaClient } = require("@prisma/client");
+const db = new PrismaClient();
+const BASE = process.env.BASE_URL ?? "http://localhost:3000";
+const decode = (s) => s.replace(/&quot;/g, '"').replace(/&amp;/g, "&").replace(/&#x27;/g, "'");
+let failures = 0;
+const check = (label, cond) => {
+  console.log(`${cond ? "PASS" : "FAIL"}  ${label}`);
+  if (!cond) failures++;
+};
+
+class Client {
+  cookies = new Map();
+  async req(path, init = {}) {
+    const headers = { ...(init.headers ?? {}), cookie: [...this.cookies].map(([k, v]) => `${k}=${v}`).join("; ") };
+    const res = await fetch(BASE + path, { ...init, headers, redirect: "manual" });
+    for (const c of res.headers.getSetCookie()) {
+      const [k, v] = c.split(";")[0].split("=");
+      this.cookies.set(k, v);
+    }
+    return res;
+  }
+  html = async (p) => (await this.req(p)).text();
+  async submit(path, marker, fields = {}) {
+    const html = await this.html(path);
+    const form = html.split("<form").slice(1).map((f) => f.split("</form>")[0]).find((f) => f.includes(marker));
+    if (!form) return null;
+    const fd = new FormData();
+    for (const m of form.matchAll(/<input type="hidden" name="([^"]+)"(?: value="([^"]*)")?/g)) fd.append(decode(m[1]), decode(m[2] ?? ""));
+    for (const [k, v] of Object.entries(fields)) {
+      fd.delete(k);
+      for (const item of [v].flat()) fd.append(k, item);
+    }
+    return this.req(path, { method: "POST", body: fd });
+  }
+  login = (email) => this.submit("/login", 'id="demo-persona"', { email, next: "/dashboard" });
+}
+
+const guitar = await db.skill.findUnique({ where: { slug: "guitar" } });
+const arjunRow = await db.user.findUnique({ where: { email: "arjun@jease.test" } });
+const sat = new Date();
+sat.setDate(sat.getDate() + (((6 - sat.getDay() + 7) % 7) || 7));
+const date = `${sat.getFullYear()}-${String(sat.getMonth() + 1).padStart(2, "0")}-${String(sat.getDate()).padStart(2, "0")}`;
+
+const priya = new Client();
+const arjun = new Client();
+await priya.login("priya@jease.test");
+await arjun.login("arjun@jease.test");
+
+// Request + match
+let res = await priya.submit(`/requests/new?skill=${guitar.id}`, 'name="title"', {
+  skillId: guitar.id, title: "Beginner guitar lessons", description: "Chords and a few Tamil songs",
+  mode: "IN_PERSON", locality: "Peelamedu", date, start: "10:00", durationMin: "60", budget: "300", urgency: "NORMAL",
+});
+const page = res.headers.get("location");
+check(`request created → ${page}`, res.status === 303 && page?.startsWith("/requests/"));
+const requestId = page.split("/").pop().split("?")[0];
+const ranked = [...(await priya.html(page)).matchAll(/hover:text-loom-600" href="\/providers\/([^"]+)">([^<]+)</g)].map((m) => m[2]);
+check(`Arjun ranked #1 (${ranked.slice(0, 3).join(" > ")})`, ranked[0] === "Arjun Mohan");
+
+// Invite
+res = await priya.submit(page, `value="${arjunRow.id}"`);
+check("invite sent", (await db.match.findFirst({ where: { requestId, providerId: arjunRow.id } }))?.status === "INVITED");
+
+// Negative: Priya forging provider actions
+res = await priya.submit(page, 'value="CANCEL"', { action: "MARK_DONE" });
+check("seeker cannot mark work done (rejected with message)", decodeURIComponent(res.headers.get("location") ?? "").includes("person doing the job"));
+
+// Accept
+res = await arjun.submit(page, 'value="ACCEPT_INVITE"');
+let r = await db.serviceRequest.findUnique({ where: { id: requestId } });
+check(`Arjun accepted → ${r.status}`, r.status === "ACCEPTED" && r.providerId === arjunRow.id);
+check("flash shown after accept", (res.headers.get("location") ?? "").includes("done=accepted"));
+
+// Negative: confirm before done
+res = await priya.submit(page, 'value="CANCEL"', { action: "CONFIRM" });
+check("seeker cannot confirm before provider marks done", decodeURIComponent(res.headers.get("location") ?? "").includes("hasn't marked"));
+
+// Done + confirm
+await arjun.submit(page, 'value="MARK_DONE"');
+r = await db.serviceRequest.findUnique({ where: { id: requestId } });
+check(`Arjun marked done → ${r.status}`, r.status === "AWAITING_CONFIRMATION");
+const trustBefore = (await db.user.findUnique({ where: { id: arjunRow.id } })).trustScore;
+await priya.submit(page, 'value="CONFIRM"');
+r = await db.serviceRequest.findUnique({ where: { id: requestId } });
+check(`Priya confirmed → ${r.status}`, r.status === "COMPLETED" && !!r.completedAt);
+
+// Rate + endorse
+res = await priya.submit(page, 'name="comment"', { rating: "5", tags: ["punctual", "skilled"], comment: "Patient and fun. Learnt three songs!" });
+const review = await db.review.findFirst({ where: { requestId, reviewerId: r.seekerId } });
+check(`Priya reviewed Arjun ${review?.rating}★ [${review?.tags}]`, review?.rating === 5 && review.tags === "punctual,skilled");
+const endBefore = (await db.userSkill.findFirst({ where: { userId: arjunRow.id, skillId: guitar.id } })).endorsementCount;
+await priya.submit(page, "Endorse ");
+const endAfter = (await db.userSkill.findFirst({ where: { userId: arjunRow.id, skillId: guitar.id } })).endorsementCount;
+check(`endorsement counted (${endBefore} → ${endAfter})`, endAfter === endBefore + 1);
+const trustAfter = (await db.user.findUnique({ where: { id: arjunRow.id } })).trustScore;
+check(`Arjun trust updated (${trustBefore} → ${trustAfter})`, trustAfter !== trustBefore);
+
+await arjun.submit(page, 'name="comment"', { rating: "5", comment: "On time and well prepared." });
+check("Arjun reviewed Priya", !!(await db.review.findFirst({ where: { requestId, reviewerId: arjunRow.id } })));
+res = await priya.submit(page, 'value="CANCEL"');
+check("no second review form / cancel after completion", res === null);
+
+const notes = await db.notification.findMany({ where: { OR: [{ userId: arjunRow.id }, { userId: r.seekerId }], link: page } });
+check(`notifications created (${notes.length})`, notes.length >= 5);
+
+const dash = await arjun.html("/dashboard?tab=jobs");
+check("Arjun's dashboard lists the job as completed", dash.includes("Beginner guitar lessons") && dash.includes("Completed"));
+
+console.log(failures ? `\n${failures} FAILED` : "\nALL PASSED");
+await db.$disconnect();
+process.exit(failures ? 1 : 0);

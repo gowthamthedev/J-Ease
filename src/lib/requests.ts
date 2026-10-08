@@ -1,9 +1,51 @@
 import "server-only";
 import type { ServiceRequest } from "@prisma/client";
 import { loadCandidates } from "@/lib/candidates";
-import { REQUEST_MODES, URGENCIES, type RequestMode, type Urgency } from "@/lib/constants";
+import {
+  REQUEST_MODES,
+  URGENCIES,
+  type MatchStatus,
+  type RequestMode,
+  type RequestStatus,
+  type Urgency,
+} from "@/lib/constants";
+import type { RequestSnapshot } from "@/lib/requestMachine";
 import { db } from "@/lib/db";
 import { rankCandidates, type MatchRequest, type MatchResult } from "@/lib/matching";
+
+/** Completed jobs from the last 30 days that this user hasn't reviewed yet. */
+export function jobsAwaitingMyReview(userId: string) {
+  return db.serviceRequest.findMany({
+    where: {
+      status: "COMPLETED",
+      OR: [{ seekerId: userId }, { providerId: userId }],
+      reviews: { none: { reviewerId: userId } },
+      completedAt: { gte: new Date(Date.now() - 30 * 86_400_000) },
+    },
+    select: { id: true, title: true },
+  });
+}
+
+/** Loads a request plus the snapshot the state machine needs. */
+export async function loadRequestSnapshot(id: string) {
+  const request = await db.serviceRequest.findUnique({
+    where: { id },
+    include: {
+      matches: { select: { id: true, providerId: true, status: true } },
+      reviews: { select: { reviewerId: true } },
+      skill: { select: { id: true, name: true } },
+    },
+  });
+  if (!request) return null;
+  const snapshot: RequestSnapshot = {
+    status: request.status as RequestStatus,
+    seekerId: request.seekerId,
+    providerId: request.providerId,
+    matches: request.matches.map((m) => ({ providerId: m.providerId, status: m.status as MatchStatus })),
+    reviews: request.reviews,
+  };
+  return { request, snapshot };
+}
 
 export function toMatchRequest(r: ServiceRequest): MatchRequest {
   return {

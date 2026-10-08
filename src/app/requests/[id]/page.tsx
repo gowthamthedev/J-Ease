@@ -1,21 +1,40 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { format, formatDistanceToNow } from "date-fns";
-import { CalendarClock, CircleAlert, IndianRupee, MapPin, MonitorSmartphone, Send, Siren } from "lucide-react";
+import {
+  CalendarClock,
+  Check,
+  CircleAlert,
+  CircleCheck,
+  Hourglass,
+  IndianRupee,
+  MapPin,
+  MonitorSmartphone,
+  Send,
+  Siren,
+  ThumbsUp,
+  X,
+} from "lucide-react";
 import { inviteProvider } from "@/actions/requests";
+import { endorseSkill } from "@/actions/reviews";
+import { ActionButton } from "@/components/ActionButton";
 import { CategoryIcon } from "@/components/CategoryIcon";
 import { ProviderCard } from "@/components/ProviderCard";
+import { RatingForm } from "@/components/RatingForm";
 import { ReasonChips } from "@/components/ReasonChips";
 import { ScoreBreakdown } from "@/components/ScoreBreakdown";
+import { Stars } from "@/components/Stars";
 import { StatusTimeline } from "@/components/StatusTimeline";
 import { Avatar } from "@/components/ui/Avatar";
 import { Badge, type BadgeTone } from "@/components/ui/Badge";
 import { Button, LinkButton } from "@/components/ui/Button";
 import { Panel, PanelTitle } from "@/components/ui/Panel";
 import { formatRange } from "@/lib/availability";
-import { MAX_INVITES, STATUS_LABELS, URGENCY_LABELS, type RequestStatus, type Urgency } from "@/lib/constants";
+import { MAX_INVITES, STATUS_LABELS, URGENCY_LABELS, type MatchStatus, type RequestStatus, type Urgency } from "@/lib/constants";
 import { db } from "@/lib/db";
 import { matchesForRequest, parseBreakdown } from "@/lib/requests";
+import { timelineStep } from "@/lib/requestMachine";
 import { requireUser } from "@/lib/session";
 
 const STATUS_TONE: Record<RequestStatus, BadgeTone> = {
@@ -26,12 +45,22 @@ const STATUS_TONE: Record<RequestStatus, BadgeTone> = {
   CANCELLED: "chili",
 };
 
-const MATCH_STATUS_LABEL: Record<string, { label: string; tone: BadgeTone }> = {
+const MATCH_STATUS: Record<MatchStatus, { label: string; tone: BadgeTone }> = {
   INVITED: { label: "Invite sent", tone: "loom" },
   OFFERED: { label: "Offered to help", tone: "turmeric" },
   ACCEPTED: { label: "Accepted", tone: "leaf" },
   DECLINED: { label: "Declined", tone: "chili" },
   CLOSED: { label: "Closed", tone: "neutral" },
+};
+
+const FLASH: Record<string, string> = {
+  accepted: "Accepted. You're now connected. Use the details below to coordinate.",
+  declined: "Declined. They'll be told so they can ask someone else.",
+  "offer-declined": "Offer declined.",
+  "marked-done": "Marked as done. We've asked them to confirm.",
+  completed: "Confirmed as completed. Leave a review below.",
+  cancelled: "Request cancelled. Anyone you'd contacted has been told.",
+  endorsed: "Thanks! Your endorsement now counts toward their verification.",
 };
 
 export default async function RequestPage(props: PageProps<"/requests/[id]">) {
@@ -44,40 +73,43 @@ export default async function RequestPage(props: PageProps<"/requests/[id]">) {
     include: {
       skill: true,
       seeker: { select: { id: true, name: true, headline: true, locality: true } },
+      provider: { select: { id: true, name: true, headline: true, locality: true, trustScore: true } },
       matches: { include: { provider: { select: { id: true, name: true, headline: true } } }, orderBy: { createdAt: "asc" } },
-      reviews: { select: { reviewerId: true } },
+      reviews: { include: { reviewer: { select: { name: true } } }, orderBy: { createdAt: "asc" } },
+      endorsements: { select: { endorserId: true } },
     },
   });
   if (!request) notFound();
 
   const isSeeker = request.seekerId === user.id;
+  const isProvider = request.providerId === user.id;
   const myMatch = request.matches.find((m) => m.providerId === user.id);
-  if (!isSeeker && !myMatch && request.status !== "OPEN") notFound();
+  if (!isSeeker && !isProvider && !myMatch && request.status !== "OPEN") notFound();
 
   const status = request.status as RequestStatus;
-  const seekerReviewed = request.reviews.some((r) => r.reviewerId === request.seekerId);
-  const hasMatch = request.matches.some((m) => m.status !== "DECLINED");
-  const reached =
-    status === "COMPLETED" ? (seekerReviewed ? 4 : 3) : status === "ACCEPTED" || status === "AWAITING_CONFIRMATION" ? 2 : hasMatch ? 1 : 0;
-
+  const matchesSnap = request.matches.map((m) => ({ providerId: m.providerId, status: m.status as MatchStatus }));
+  const reached = timelineStep({ status, seekerId: request.seekerId, matches: matchesSnap, reviews: request.reviews });
   const pendingInvites = request.matches.filter((m) => m.status === "INVITED").length;
-  const contacted = new Map(request.matches.map((m) => [m.providerId, m.status]));
+  const offers = request.matches.filter((m) => m.status === "OFFERED");
+  const contacted = new Map(request.matches.map((m) => [m.providerId, m.status as MatchStatus]));
   const ranked = isSeeker && status === "OPEN" ? (await matchesForRequest(request)).slice(0, 8) : [];
 
+  const iReviewed = request.reviews.some((r) => r.reviewerId === user.id);
+  const iEndorsed = request.endorsements.some((e) => e.endorserId === user.id);
+  const other = isSeeker ? request.provider : request.seeker;
+  const seekerFirst = request.seeker.name.split(" ")[0];
+  const providerFirst = request.provider?.name.split(" ")[0] ?? "";
+
+  const flashDone = typeof params.done === "string" ? FLASH[params.done] : null;
   const flashError = typeof params.error === "string" ? params.error : null;
 
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-8 sm:px-6">
       {params.invited && (
-        <p className="rounded-[var(--radius-field)] bg-leaf-50 px-4 py-3 text-sm text-leaf-700">
-          Request posted and sent. You&apos;ll be notified when they reply. Meanwhile, here are other good matches.
-        </p>
+        <Notice tone="good">Request posted and sent. You&apos;ll be notified when they reply. Meanwhile, here are other good matches.</Notice>
       )}
-      {flashError && (
-        <p role="alert" className="flex items-center gap-2 rounded-[var(--radius-field)] bg-chili-50 px-4 py-3 text-sm text-chili-500">
-          <CircleAlert className="size-4 shrink-0" /> {flashError}
-        </p>
-      )}
+      {flashDone && <Notice tone="good">{flashDone}</Notice>}
+      {flashError && <Notice tone="error">{flashError}</Notice>}
 
       <section className="rounded-[var(--radius-panel)] border border-line bg-white p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -118,89 +150,215 @@ export default async function RequestPage(props: PageProps<"/requests/[id]">) {
         {request.description && <p className="mt-4 whitespace-pre-line">{request.description}</p>}
 
         {!isSeeker && (
-          <div className="mt-5 flex items-center gap-3 border-t border-line pt-4">
-            <Avatar name={request.seeker.name} size="sm" />
-            <p className="text-sm">
-              Requested by{" "}
-              <Link href={`/providers/${request.seeker.id}`} className="font-semibold hover:text-loom-600">
-                {request.seeker.name}
-              </Link>
-              {request.seeker.headline && <span className="text-muted">, {request.seeker.headline}</span>}
-            </p>
-          </div>
+          <PersonLine label="Requested by" person={request.seeker} />
         )}
 
         <div className="mt-6 border-t border-line pt-5">
           {status === "CANCELLED" ? (
             <p className="text-center text-sm text-chili-500">This request was cancelled.</p>
           ) : (
-            <StatusTimeline reached={reached} active={reached + 1} />
+            <StatusTimeline reached={reached} active={reached < 4 ? reached + 1 : undefined} />
           )}
         </div>
       </section>
 
-      {!isSeeker && myMatch && (() => {
+      {/* Provider: answer an invite */}
+      {myMatch && !isProvider && (() => {
         const b = parseBreakdown(myMatch.breakdown);
+        const invited = myMatch.status === "INVITED" && status === "OPEN";
         return (
-          <Panel>
+          <Panel className={invited ? "border-loom-200 ring-2 ring-loom-100" : undefined}>
             <PanelTitle>
-              {myMatch.status === "INVITED" ? `${request.seeker.name.split(" ")[0]} invited you` : "Your match"}
+              {invited
+                ? `${seekerFirst} invited you`
+                : myMatch.status === "OFFERED"
+                  ? `You offered to help ${seekerFirst}`
+                  : myMatch.status === "DECLINED"
+                    ? "You declined this request"
+                    : "This request went to someone else"}
             </PanelTitle>
             <p className="mt-1 text-sm text-muted">
-              You ranked with a match score of <span className="font-semibold text-ink">{Math.round(myMatch.score)}</span>{" "}
-              for this request.
+              Your match score for this request is <span className="font-semibold text-ink">{Math.round(myMatch.score)}</span>.
             </p>
+            {b && <ReasonChips reasons={b.reasons.filter((r) => r.key !== "skill")} className="mt-3" />}
+            {invited && (
+              <div className="mt-4 flex flex-wrap gap-2">
+                <ActionButton requestId={request.id} action="ACCEPT_INVITE">
+                  <Check className="size-4" /> Accept request
+                </ActionButton>
+                <ActionButton requestId={request.id} action="DECLINE_INVITE" variant="danger">
+                  <X className="size-4" /> Decline
+                </ActionButton>
+              </div>
+            )}
             {b && (
-              <>
-                <ReasonChips reasons={b.reasons.filter((r) => r.key !== "skill")} className="mt-3" />
-                <details className="mt-4">
-                  <summary className="cursor-pointer text-sm font-semibold text-loom-600">Why you matched</summary>
-                  <div className="mt-3">
-                    <ScoreBreakdown components={b.components} weights={b.weights} boost={b.boost} score={Math.round(myMatch.score)} />
-                  </div>
-                </details>
-              </>
+              <details className="mt-4">
+                <summary className="cursor-pointer text-sm font-semibold text-loom-600">Why you matched</summary>
+                <div className="mt-3">
+                  <ScoreBreakdown components={b.components} weights={b.weights} boost={b.boost} score={Math.round(myMatch.score)} />
+                </div>
+              </details>
             )}
           </Panel>
         );
       })()}
 
-      {isSeeker && request.matches.length > 0 && (
+      {/* Both sides: accepted / waiting / done */}
+      {(isSeeker || isProvider) && request.provider && status !== "OPEN" && status !== "CANCELLED" && (
         <Panel>
-          <PanelTitle>People you&apos;ve contacted</PanelTitle>
+          {status === "ACCEPTED" && (
+            <StepHeader icon={<CircleCheck className="size-5 text-leaf-500" />}>
+              {isSeeker ? `${providerFirst} is helping you` : `You're helping ${seekerFirst}`}
+            </StepHeader>
+          )}
+          {status === "AWAITING_CONFIRMATION" && (
+            <StepHeader icon={<Hourglass className="size-5 text-turmeric-500" />}>
+              {isSeeker ? `${providerFirst} marked this as done` : `Waiting for ${seekerFirst} to confirm`}
+            </StepHeader>
+          )}
+          {status === "COMPLETED" && (
+            <StepHeader icon={<CircleCheck className="size-5 text-leaf-500" />}>Job completed</StepHeader>
+          )}
+          {other && <PersonLine label={isSeeker ? "Provider" : "Requested by"} person={other} />}
+
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            {status === "ACCEPTED" && isProvider && (
+              <>
+                <ActionButton requestId={request.id} action="MARK_DONE">
+                  <Check className="size-4" /> Mark work done
+                </ActionButton>
+                <span className="text-sm text-muted">Do this once the session or job is finished.</span>
+              </>
+            )}
+            {status === "ACCEPTED" && isSeeker && (
+              <span className="text-sm text-muted">{providerFirst} will mark the job done when it&apos;s finished.</span>
+            )}
+            {status === "AWAITING_CONFIRMATION" && isSeeker && (
+              <>
+                <ActionButton requestId={request.id} action="CONFIRM">
+                  <Check className="size-4" /> Confirm it&apos;s done
+                </ActionButton>
+                <span className="text-sm text-muted">Confirming lets you both leave reviews.</span>
+              </>
+            )}
+          </div>
+        </Panel>
+      )}
+
+      {/* Reviews and endorsement */}
+      {status === "COMPLETED" && (isSeeker || isProvider) && (
+        <Panel>
+          <PanelTitle>Reviews</PanelTitle>
+          {request.reviews.length > 0 && (
+            <ul className="mt-3 flex flex-col gap-3">
+              {request.reviews.map((r) => (
+                <li key={r.id} className="flex gap-3">
+                  <Avatar name={r.reviewer.name} size="sm" />
+                  <div>
+                    <p className="flex flex-wrap items-center gap-2 text-sm">
+                      <span className="font-semibold">{r.reviewerId === user.id ? "You" : r.reviewer.name}</span>
+                      <Stars rating={r.rating} />
+                    </p>
+                    {r.comment && <p className="mt-0.5 text-sm">{r.comment}</p>}
+                    {r.tags && (
+                      <div className="mt-1.5 flex flex-wrap gap-1">
+                        {r.tags.split(",").map((t) => (
+                          <Badge key={t}>{t}</Badge>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+          {!iReviewed && other && (
+            <div className={request.reviews.length > 0 ? "mt-5 border-t border-line pt-5" : "mt-3"}>
+              <RatingForm requestId={request.id} revieweeName={other.name} asSeeker={isSeeker} />
+            </div>
+          )}
+          {isSeeker && (
+            <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-line pt-4">
+              {iEndorsed ? (
+                <Badge tone="loom" icon={<ThumbsUp className="size-3.5" />}>
+                  You endorsed {providerFirst}&apos;s {request.skill.name}
+                </Badge>
+              ) : (
+                <form action={endorseSkill} className="flex flex-wrap items-center gap-3">
+                  <input type="hidden" name="requestId" value={request.id} />
+                  <Button type="submit" variant="secondary">
+                    <ThumbsUp className="size-4" /> Endorse {providerFirst}&apos;s {request.skill.name}
+                  </Button>
+                  <span className="text-sm text-muted">Two endorsements from real clients verify a skill.</span>
+                </form>
+              )}
+            </div>
+          )}
+        </Panel>
+      )}
+
+      {/* Seeker: offers from providers */}
+      {isSeeker && status === "OPEN" && offers.length > 0 && (
+        <Panel className="border-turmeric-100 ring-2 ring-turmeric-50">
+          <PanelTitle>People offering to help</PanelTitle>
           <ul className="mt-3 divide-y divide-line">
-            {request.matches.map((m) => (
-              <li key={m.id} className="flex items-center gap-3 py-3">
+            {offers.map((m) => (
+              <li key={m.id} className="flex flex-wrap items-center gap-3 py-3">
                 <Avatar name={m.provider.name} size="sm" />
                 <div className="min-w-0 flex-1">
                   <Link href={`/providers/${m.provider.id}`} className="font-medium hover:text-loom-600">
                     {m.provider.name}
                   </Link>
-                  <p className="text-xs text-muted">
-                    Match score {Math.round(m.score)} · {formatDistanceToNow(m.createdAt, { addSuffix: true })}
-                  </p>
+                  <p className="text-xs text-muted">Match score {Math.round(m.score)}</p>
                 </div>
-                <Badge tone={MATCH_STATUS_LABEL[m.status]?.tone ?? "neutral"}>{MATCH_STATUS_LABEL[m.status]?.label ?? m.status}</Badge>
+                <ActionButton requestId={request.id} action="ACCEPT_OFFER" providerId={m.providerId} size="sm">
+                  Accept offer
+                </ActionButton>
+                <ActionButton requestId={request.id} action="DECLINE_OFFER" providerId={m.providerId} size="sm" variant="ghost">
+                  Decline
+                </ActionButton>
               </li>
             ))}
           </ul>
         </Panel>
       )}
 
+      {isSeeker && status === "OPEN" && request.matches.some((m) => m.status !== "OFFERED") && (
+        <Panel>
+          <PanelTitle>People you&apos;ve contacted</PanelTitle>
+          <ul className="mt-3 divide-y divide-line">
+            {request.matches
+              .filter((m) => m.status !== "OFFERED")
+              .map((m) => (
+                <li key={m.id} className="flex items-center gap-3 py-3">
+                  <Avatar name={m.provider.name} size="sm" />
+                  <div className="min-w-0 flex-1">
+                    <Link href={`/providers/${m.provider.id}`} className="font-medium hover:text-loom-600">
+                      {m.provider.name}
+                    </Link>
+                    <p className="text-xs text-muted">
+                      Match score {Math.round(m.score)}, {formatDistanceToNow(m.createdAt, { addSuffix: true })}
+                    </p>
+                  </div>
+                  <Badge tone={MATCH_STATUS[m.status as MatchStatus].tone}>{MATCH_STATUS[m.status as MatchStatus].label}</Badge>
+                </li>
+              ))}
+          </ul>
+        </Panel>
+      )}
+
       {isSeeker && status === "OPEN" && (
         <section className="flex flex-col gap-3">
-          <div className="flex flex-wrap items-end justify-between gap-2">
-            <div>
-              <h2 className="text-xl font-bold">Top matches</h2>
-              <p className="text-sm text-muted">
-                Ranked by skill, distance, free time, trust, verification and price. You can send up to {MAX_INVITES}{" "}
-                invites at a time ({pendingInvites} waiting).
-              </p>
-            </div>
+          <div>
+            <h2 className="text-xl font-bold">Top matches</h2>
+            <p className="text-sm text-muted">
+              Ranked by skill, distance, free time, trust, verification and price. You can have up to {MAX_INVITES} invites
+              waiting at once ({pendingInvites} waiting now).
+            </p>
           </div>
           {ranked.length === 0 ? (
             <Panel className="text-center text-sm text-muted">
-              Nobody nearby offers this yet. Try switching to an online session, or check back later.
+              Nobody nearby offers this yet. Try an online session instead, or check back later.
             </Panel>
           ) : (
             <ol className="flex flex-col gap-3">
@@ -213,9 +371,7 @@ export default async function RequestPage(props: PageProps<"/requests/[id]">) {
                       rank={i + 1}
                       actions={
                         already ? (
-                          <Badge tone={MATCH_STATUS_LABEL[already]?.tone ?? "neutral"}>
-                            {MATCH_STATUS_LABEL[already]?.label ?? already}
-                          </Badge>
+                          <Badge tone={MATCH_STATUS[already].tone}>{MATCH_STATUS[already].label}</Badge>
                         ) : (
                           <form action={inviteProvider}>
                             <input type="hidden" name="requestId" value={request.id} />
@@ -244,9 +400,17 @@ export default async function RequestPage(props: PageProps<"/requests/[id]">) {
         </section>
       )}
 
-      {!isSeeker && !myMatch && (
+      {isSeeker && (status === "OPEN" || status === "ACCEPTED") && (
+        <div className="flex justify-end">
+          <ActionButton requestId={request.id} action="CANCEL" variant="ghost" size="sm">
+            Cancel this request
+          </ActionButton>
+        </div>
+      )}
+
+      {!isSeeker && !isProvider && !myMatch && (
         <Panel className="text-sm text-muted">
-          This request is open. If you offer {request.skill.name}, you&apos;ll be able to offer help from your dashboard.
+          This request is open. If you offer {request.skill.name}, you can offer to help from your dashboard.
           <div className="mt-3">
             <LinkButton href="/dashboard" variant="secondary" size="sm">
               Go to dashboard
@@ -255,5 +419,46 @@ export default async function RequestPage(props: PageProps<"/requests/[id]">) {
         </Panel>
       )}
     </main>
+  );
+}
+
+function Notice({ tone, children }: { tone: "good" | "error"; children: ReactNode }) {
+  return (
+    <p
+      role={tone === "error" ? "alert" : "status"}
+      className={
+        tone === "error"
+          ? "flex items-center gap-2 rounded-[var(--radius-field)] bg-chili-50 px-4 py-3 text-sm text-chili-500"
+          : "rounded-[var(--radius-field)] bg-leaf-50 px-4 py-3 text-sm text-leaf-700"
+      }
+    >
+      {tone === "error" && <CircleAlert className="size-4 shrink-0" />}
+      {children}
+    </p>
+  );
+}
+
+function StepHeader({ icon, children }: { icon: ReactNode; children: ReactNode }) {
+  return (
+    <div className="flex items-center gap-2">
+      {icon}
+      <PanelTitle>{children}</PanelTitle>
+    </div>
+  );
+}
+
+function PersonLine({ label, person }: { label: string; person: { id: string; name: string; headline: string; locality: string } }) {
+  return (
+    <div className="mt-4 flex items-center gap-3 border-t border-line pt-4">
+      <Avatar name={person.name} size="sm" />
+      <p className="text-sm">
+        <span className="text-muted">{label}: </span>
+        <Link href={`/providers/${person.id}`} className="font-semibold hover:text-loom-600">
+          {person.name}
+        </Link>
+        {person.headline && <span className="text-muted">, {person.headline}</span>}
+        {person.locality && <span className="text-muted"> ({person.locality})</span>}
+      </p>
+    </div>
   );
 }

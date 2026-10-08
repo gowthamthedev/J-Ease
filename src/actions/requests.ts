@@ -6,10 +6,100 @@ import { MAX_INVITES } from "@/lib/constants";
 import { db } from "@/lib/db";
 import { findLocality } from "@/lib/geo";
 import { notify } from "@/lib/notify";
-import { breakdownJson, matchesForRequest, parseLocalDate } from "@/lib/requests";
+import { breakdownJson, loadRequestSnapshot, matchesForRequest, parseLocalDate } from "@/lib/requests";
+import { ACTIONS, canPerform, nextStatus, type RequestAction } from "@/lib/requestMachine";
 import { requireActionUser } from "@/lib/session";
+import { recomputeUserStats } from "@/lib/stats";
 import { firstIssue, requestSchema, type FormState } from "@/lib/validators";
 import { parseTime } from "@/lib/availability";
+
+const FLASH: Partial<Record<RequestAction, string>> = {
+  ACCEPT_INVITE: "accepted",
+  DECLINE_INVITE: "declined",
+  ACCEPT_OFFER: "accepted",
+  DECLINE_OFFER: "offer-declined",
+  MARK_DONE: "marked-done",
+  CONFIRM: "completed",
+  CANCEL: "cancelled",
+};
+
+/** Applies one lifecycle transition after the state machine approves it. */
+export async function act(formData: FormData) {
+  const user = await requireActionUser();
+  const requestId = String(formData.get("requestId") ?? "");
+  const action = String(formData.get("action") ?? "") as RequestAction;
+  const target = String(formData.get("providerId") ?? "") || undefined;
+  if (!ACTIONS.includes(action) || action === "REVIEW" || action === "ENDORSE") throw new Error("Unknown action.");
+
+  const loaded = await loadRequestSnapshot(requestId);
+  if (!loaded) redirect("/dashboard");
+  const { request, snapshot } = loaded;
+  const page = `/requests/${requestId}`;
+  const verdict = canPerform(snapshot, user.id, action, target);
+  if (!verdict.ok) redirect(`${page}?error=${encodeURIComponent(verdict.error)}`);
+
+  const status = nextStatus(snapshot.status, action);
+  const firstName = user.name.split(" ")[0];
+  const now = new Date();
+
+  switch (action) {
+    case "ACCEPT_INVITE":
+    case "ACCEPT_OFFER": {
+      const providerId = action === "ACCEPT_INVITE" ? user.id : target!;
+      await db.$transaction([
+        db.match.updateMany({ where: { requestId, providerId }, data: { status: "ACCEPTED" } }),
+        db.match.updateMany({
+          where: { requestId, providerId: { not: providerId }, status: { in: ["INVITED", "OFFERED"] } },
+          data: { status: "CLOSED" },
+        }),
+        db.serviceRequest.update({ where: { id: requestId }, data: { status, providerId, acceptedAt: now } }),
+      ]);
+      await recomputeUserStats(db, providerId);
+      if (action === "ACCEPT_INVITE") {
+        await notify(request.seekerId, `${firstName} accepted your request “${request.title}”`, page);
+      } else {
+        await notify(providerId, `${firstName} accepted your offer for “${request.title}”`, page);
+      }
+      const others = snapshot.matches.filter(
+        (m) => m.providerId !== providerId && (m.status === "INVITED" || m.status === "OFFERED"),
+      );
+      for (const m of others) await notify(m.providerId, `“${request.title}” was filled by someone else`, page);
+      break;
+    }
+    case "DECLINE_INVITE":
+      await db.match.updateMany({ where: { requestId, providerId: user.id }, data: { status: "DECLINED" } });
+      await notify(request.seekerId, `${firstName} can't take “${request.title}”. Try your next match.`, page);
+      break;
+    case "DECLINE_OFFER":
+      await db.match.updateMany({ where: { requestId, providerId: target! }, data: { status: "DECLINED" } });
+      await notify(target!, `Your offer for “${request.title}” wasn't taken this time`, page);
+      break;
+    case "MARK_DONE":
+      await db.serviceRequest.update({ where: { id: requestId }, data: { status } });
+      await notify(request.seekerId, `${firstName} marked “${request.title}” as done. Please confirm.`, page);
+      break;
+    case "CONFIRM":
+      await db.serviceRequest.update({ where: { id: requestId }, data: { status, completedAt: now } });
+      await recomputeUserStats(db, request.providerId!);
+      await notify(request.providerId!, `${firstName} confirmed “${request.title}” is complete. Leave a review!`, page);
+      break;
+    case "CANCEL": {
+      // A seeker cancelling shouldn't count against the provider's completion rate.
+      await db.$transaction([
+        db.match.updateMany({ where: { requestId, status: { in: ["INVITED", "OFFERED", "ACCEPTED"] } }, data: { status: "CLOSED" } }),
+        db.serviceRequest.update({ where: { id: requestId }, data: { status, acceptedAt: null } }),
+      ]);
+      if (request.providerId) await recomputeUserStats(db, request.providerId);
+      const affected = snapshot.matches.filter((m) => ["INVITED", "OFFERED", "ACCEPTED"].includes(m.status));
+      for (const m of affected) await notify(m.providerId, `${firstName} cancelled “${request.title}”`, page);
+      break;
+    }
+  }
+
+  revalidatePath(page);
+  revalidatePath("/dashboard");
+  redirect(`${page}?done=${FLASH[action]}`);
+}
 
 export async function createRequest(_prev: FormState, formData: FormData): Promise<FormState> {
   const user = await requireActionUser();

@@ -59,6 +59,13 @@ export const requestSchema = z
   })
   .refine((d) => !d.date || d.start, { message: "Pick a start time for that date.", path: ["start"] });
 
+export const reviewSchema = z.object({
+  requestId: z.string().min(1),
+  rating: z.coerce.number().int().min(1, "Pick a star rating.").max(5),
+  comment: z.string().trim().max(400, "Keep your review under 400 characters."),
+  tags: z.array(z.string()).max(5),
+});
+
 export const availabilitySchema = z.array(z.string().regex(/^[0-6]:(morning|afternoon|evening)$/)).max(21);
 
 /** First validation message, phrased for the user. */

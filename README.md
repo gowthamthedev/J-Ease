@@ -32,6 +32,7 @@ npm run dev                 # http://localhost:3000
 | `npm run db:reset` | Restores the demo data (safe while the dev server is running) |
 | `npx tsx scripts/demo-ranking.ts` | Prints the ranked matches for the showcase guitar request |
 | `npm run test` | Runs the unit tests (matching, reputation, availability, request flow) |
+| `npm run e2e` | Runs the full demo flow against the running dev server (then `npm run db:reset`) |
 | `npm run typecheck` | TypeScript check |
 | `npm run lint` | ESLint |
 | `npm run build` | Production build |

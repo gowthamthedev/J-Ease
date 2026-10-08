@@ -52,9 +52,9 @@ export default async function Home() {
           <TypedHeadline
             lead="Someone two streets away can"
             phrases={HERO_PHRASES}
-            className="animate-rise font-display text-[2.6rem] font-extrabold leading-[1.02] text-ink sm:text-6xl"
+            className="animate-lift font-display text-[2.6rem] font-extrabold leading-[1.02] text-ink sm:text-6xl"
           />
-          <p className="mt-5 max-w-lg animate-rise text-lg text-muted" style={rise(1)}>
+          <p className="mt-5 max-w-lg animate-lift text-lg text-muted" style={rise(1)}>
             J-Ease finds students and neighbours across Tamil Nadu who can teach, repair or build what you need,
             and ranks them by skill, distance, free time and trust.
           </p>

@@ -1,7 +1,7 @@
 import "server-only";
 import { loadCandidatesForSkills } from "@/lib/candidates";
 import { db } from "@/lib/db";
-import { findLocality, type Locality } from "@/lib/geo";
+import { findLocality, type LatLng } from "@/lib/geo";
 import { scoreCandidate, type MatchResult } from "@/lib/matching";
 import { applySearchFilters, resolveSkills, type SearchFilters, type SkillDoc } from "@/lib/search";
 import type { CurrentUser } from "@/lib/session";
@@ -9,7 +9,7 @@ import type { CurrentUser } from "@/lib/session";
 export type SearchOutcome = {
   results: MatchResult[];
   skills: SkillDoc[];
-  origin: Locality & { isViewer: boolean };
+  origin: LatLng & { name: string; isViewer: boolean };
   unmatchedQuery: boolean;
 };
 

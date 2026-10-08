@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { Field, Input, Select, Textarea } from "@/components/ui/Field";
 import { cn } from "@/lib/cn";
 import { URGENCIES, URGENCY_LABELS } from "@/lib/constants";
-import { LOCALITIES } from "@/lib/geo";
+import { LocalityOptions } from "@/components/LocalityOptions";
 import type { SkillOption } from "@/components/ProfileWizard";
 
 const DURATION_OPTIONS = [
@@ -95,11 +95,7 @@ export function RequestForm({
           <option value="" disabled>
             Pick an area
           </option>
-          {LOCALITIES.map((l) => (
-            <option key={l.name} value={l.name}>
-              {l.name}
-            </option>
-          ))}
+          <LocalityOptions />
         </Select>
       </Field>
 

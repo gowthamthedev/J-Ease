@@ -24,7 +24,7 @@ const montserrat = Montserrat({
 export const metadata: Metadata = {
   title: "J-Ease · Jobs Made Easy",
   description:
-    "Find people in Coimbatore who can teach, fix, design or help, matched by skill, distance, free time and trust.",
+    "Find people near you in Tamil Nadu who can teach, fix, design or help, matched by skill, distance, free time and trust.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -40,7 +40,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-8 sm:px-6">
             <Logo inverted withTagline />
             <p className="max-w-sm text-sm text-white/80">
-              Connecting people in Coimbatore who need help with people nearby who can give it. Built for HACKNOVA
+              Connecting people across Tamil Nadu who need help with people nearby who can give it. Built for HACKNOVA
               2026.
             </p>
           </div>

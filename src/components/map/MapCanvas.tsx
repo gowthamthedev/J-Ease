@@ -5,7 +5,7 @@ import L from "leaflet";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Circle, MapContainer, Marker, Popup, TileLayer, useMap, useMapEvents } from "react-leaflet";
-import { MAP_CENTER } from "@/lib/constants";
+import { MAP_CENTER, MAP_ZOOM } from "@/lib/constants";
 import type { MapMarker, MapProps } from "./types";
 
 function pinClass(m: MapMarker) {
@@ -46,12 +46,15 @@ function ClickToPick({ onPick, center }: { onPick: NonNullable<MapProps["onPick"
   const [lat, lng] = center ?? [];
   // Follow the chosen point (e.g. after picking an area from the dropdown).
   useEffect(() => {
-    if (lat !== undefined && lng !== undefined) map.panTo([lat, lng]);
+    if (lat === undefined || lng === undefined) return;
+    // Zoom in to street level the first time a real spot is chosen from the state-wide view.
+    if (map.getZoom() < 11) map.setView([lat, lng], 13);
+    else map.panTo([lat, lng]);
   }, [map, lat, lng]);
   return null;
 }
 
-export default function MapCanvas({ markers, circle, center, zoom = 12, height = 320, onPick, className }: MapProps) {
+export default function MapCanvas({ markers, circle, center, zoom = MAP_ZOOM, height = 320, onPick, className }: MapProps) {
   const [tilesFailed, setTilesFailed] = useState(false);
   const icons = useMemo(() => new Map(markers.map((m) => [m.id, iconFor(m)])), [markers]);
 

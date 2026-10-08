@@ -14,6 +14,11 @@
     "seed": "tsx prisma/seed.ts",
     "db:setup": "prisma migrate deploy && tsx prisma/seed.ts",
     "db:reset": "tsx prisma/seed.ts",
+    "prod:setup": "node scripts/prod.mjs setup",
+    "prod:build": "node scripts/prod.mjs build",
+    "prod:start": "node scripts/prod.mjs start",
+    "prod:tunnel": "node scripts/prod.mjs tunnel",
+    "prod:backup": "node scripts/prod.mjs backup",
     "postinstall": "prisma generate"
   },
   "prisma": {

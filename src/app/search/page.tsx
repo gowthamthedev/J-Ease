@@ -7,7 +7,7 @@ import { Button, LinkButton } from "@/components/ui/Button";
 import { Field, Input, Select } from "@/components/ui/Field";
 import { DAY_FULL_NAMES } from "@/lib/availability";
 import { CATEGORIES } from "@/lib/constants";
-import { LOCALITIES } from "@/lib/geo";
+import { LocalityOptions } from "@/components/LocalityOptions";
 import { SORTS, SORT_LABELS, parseSearchParams } from "@/lib/search";
 import { runSearch } from "@/lib/searchQuery";
 import { getCurrentUser } from "@/lib/session";
@@ -51,11 +51,7 @@ export default async function SearchPage(props: PageProps<"/search">) {
           <Field label="Near" htmlFor="area">
             <Select id="area" name="area" defaultValue={origin.isViewer ? "" : origin.name}>
               {viewer?.locality && <option value="">My area ({viewer.locality})</option>}
-              {LOCALITIES.map((l) => (
-                <option key={l.name} value={l.name}>
-                  {l.name}
-                </option>
-              ))}
+              <LocalityOptions />
             </Select>
           </Field>
           <Field label={`Within ${f.km} km`} htmlFor="km">
@@ -185,9 +181,13 @@ export default async function SearchPage(props: PageProps<"/search">) {
                   ? "Try a simpler word, like “maths” or “plumber”, or browse a kind of help below."
                   : "Widen the distance, pick any day, or turn off “Verified skills only”."}
               </p>
-              {viewer && (
+              {viewer ? (
                 <LinkButton href="/requests/new" variant="secondary">
                   Post a request anyway
+                </LinkButton>
+              ) : (
+                <LinkButton href="/signup" variant="secondary">
+                  Join and post a request
                 </LinkButton>
               )}
             </div>

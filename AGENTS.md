@@ -20,6 +20,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Maps: `src/components/map/` (`AreaMap` wrapper with `ssr:false`, `MapCanvas` = react-leaflet, `types.ts` safe for server components). Pins are divIcons styled by `.jease-pin*` in globals.css.
 - Don't add a root `app/loading.tsx`: its Suspense boundary streams a 200 before `notFound()` runs, so 404 pages return 200. The same applies to `redirect()` (it degrades to a meta refresh), so the loading skeleton lives only on `/search`, which has neither.
 - Visual checks: `node scripts/screenshots.mjs <outDir>` (headless Edge via CDP; `SHOTS` env var takes `[[name, path, {width,height,as,wait}]]`, `as` = demo email to log in).
+- Two servers on the host laptop: **dev/demo** = `npm run dev` on :3000 with `prisma/dev.db` (seeded people); **public/real** = `npm run prod:build && npm run prod:start` on :3001 with `prisma/prod.db` (settings in `.env.production.local`, DEMO_MODE=false), exposed by `npm run prod:tunnel` (cloudflared quick tunnel, binary at `../tools/cloudflared.exe`). Rebuild + restart :3001 after code changes. Never run the demo seed or `e2e` against prod (the seed refuses if DATABASE_URL contains "prod").
+- Service area is Tamil Nadu (`SERVICE_AREA`, `LOCALITIES` grouped by region in `src/lib/geo.ts`). Other people's map pins go through `approximate()`.
 - Dev server: stopping the shell does not kill the Next child process on Windows; use `taskkill //PID <npm pid> //F //T`. If Turbopack panics after a restart, delete `.next/dev`.
 - UI kit is hand-written in `src/components/ui/` (no shadcn); all code, copy and seed content are original. Plagiarism checks apply.
 - Pin new dependencies to versions published at least 7 days ago (`--save-exact`).

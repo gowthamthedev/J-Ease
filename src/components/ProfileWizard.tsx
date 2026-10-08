@@ -9,8 +9,9 @@ import { AreaMap } from "@/components/map/AreaMap";
 import { Button } from "@/components/ui/Button";
 import { Field, Input, Select, Textarea } from "@/components/ui/Field";
 import { cn } from "@/lib/cn";
-import { LEVEL_LABELS, MODE_LABELS, USER_MODES, type UserMode } from "@/lib/constants";
-import { LOCALITIES, findLocality, nearestLocality } from "@/lib/geo";
+import { LocalityOptions } from "@/components/LocalityOptions";
+import { LEVEL_LABELS, MAP_CENTER, MAP_ZOOM, MODE_LABELS, USER_MODES, type UserMode } from "@/lib/constants";
+import { SERVICE_AREA, findLocality, isInServiceArea, nearestLocality } from "@/lib/geo";
 
 export type SkillOption = { id: string; name: string; category: string };
 export type SkillRow = { skillId: string; level: number; ratePerHour: number; yearsExp: number; description: string };
@@ -102,8 +103,8 @@ export function ProfileWizard({
       (pos) => {
         const point = { lat: pos.coords.latitude, lng: pos.coords.longitude };
         const near = nearestLocality(point);
-        if (point.lat < 10.7 || point.lat > 11.35 || point.lng < 76.7 || point.lng > 77.3) {
-          return setError("You seem to be outside Coimbatore. Pick your area from the list instead.");
+        if (!isInServiceArea(point)) {
+          return setError(`You seem to be outside ${SERVICE_AREA.name}. Pick your area from the list instead.`);
         }
         setDraft((d) => ({ ...d, ...point, locality: near.name }));
         setNotice(`Location found near ${near.name}.`);
@@ -197,11 +198,7 @@ export function ProfileWizard({
                   <option value="" disabled>
                     Pick your area
                   </option>
-                  {LOCALITIES.map((l) => (
-                    <option key={l.name} value={l.name}>
-                      {l.name}
-                    </option>
-                  ))}
+                  <LocalityOptions />
                 </Select>
               </Field>
               <Button variant="secondary" onClick={locateMe}>
@@ -213,8 +210,8 @@ export function ProfileWizard({
               <p className="mb-1.5 text-sm font-medium">Fine-tune your spot</p>
               <AreaMap
                 height={260}
-                center={[draft.lat, draft.lng]}
-                zoom={13}
+                center={draft.locality ? [draft.lat, draft.lng] : MAP_CENTER}
+                zoom={draft.locality ? 13 : MAP_ZOOM}
                 markers={
                   draft.locality
                     ? [{ id: "me", lat: draft.lat, lng: draft.lng, label: "You", sublabel: draft.locality, kind: "request" }]
@@ -222,8 +219,8 @@ export function ProfileWizard({
                 }
                 circle={draft.locality ? { lat: draft.lat, lng: draft.lng, radiusKm: draft.radiusKm } : undefined}
                 onPick={(p) => {
-                  if (p.lat < 10.7 || p.lat > 11.35 || p.lng < 76.7 || p.lng > 77.3) {
-                    return setError("That spot is outside Coimbatore. Pick a point inside the city.");
+                  if (!isInServiceArea(p)) {
+                    return setError(`That spot is outside ${SERVICE_AREA.name}. Pick a point inside it.`);
                   }
                   setError(undefined);
                   setDraft((d) => ({ ...d, ...p, locality: nearestLocality(p).name }));

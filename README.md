@@ -1,6 +1,6 @@
 # J-Ease · Jobs Made Easy
 
-J-Ease is a local skill and service exchange for Coimbatore. Students and neighbours list what they can teach, fix or build. People who need help get a ranked list of matches, and each match comes with the reasons behind its rank. Built for **HACKNOVA 2026, problem HN-WEB-02: Intelligent Local Skill & Service Exchange Platform**.
+J-Ease is a local skill and service exchange for Tamil Nadu, with neighbourhood-level detail for Coimbatore and Chennai. Students and neighbours list what they can teach, fix or build. People who need help get a ranked list of matches, and each match comes with the reasons behind its rank. Built for **HACKNOVA 2026, problem HN-WEB-02: Intelligent Local Skill & Service Exchange Platform**.
 
 > Create profile → Search / request → Match → Accept → Complete → Rate
 
@@ -80,6 +80,35 @@ Every seeded account uses the password **`demo123`**. You can also switch with t
 9. **Close:** recap the innovations (explainable matching, Bayesian trust, availability overlap, verification levels, newcomer boost, two-sided recommendations).
 
 Run `npm run db:reset` before each rehearsal. It takes about 4 seconds and is safe while the server is running.
+
+## Going live (real users, public link)
+
+The public site runs from this laptop as a **separate production server with its own database** (`prisma/prod.db`, real users only). The demo dev server and its seeded data on port 3000 stay untouched.
+
+**One-time setup**
+1. Create `.env.production.local` (git-ignored):
+   ```
+   DATABASE_URL="file:./prod.db"
+   SESSION_SECRET="<a different long random string>"
+   DEMO_MODE="false"
+   ```
+2. Download `cloudflared-windows-amd64.exe` from Cloudflare's GitHub releases, verify its SHA-256 against the release notes, and save it as `../tools/cloudflared.exe` (or set `CLOUDFLARED` to its path).
+3. `npm run prod:setup` creates `prod.db` and loads only the skills catalog and quiz questions (no people).
+
+**Each time you go live** (three terminals, leave them running):
+```bash
+npm run prod:build     # after any code change
+npm run prod:start     # http://localhost:3001
+npm run prod:tunnel    # prints the public https://….trycloudflare.com link
+```
+
+**Good to know**
+- The quick-tunnel link **changes every time the tunnel restarts**. Share the new one. A permanent address needs a free Cloudflare account and a domain.
+- The site is only up while the laptop is on, awake and online.
+- `npm run prod:backup` writes a consistent snapshot to `backups/` even while the site runs. Back up before demos.
+- `npm run db:reset` and the demo seed **refuse to touch `prod.db`**. `prod:setup` is safe to re-run and never deletes users.
+- On the public site, the demo menu is off, logins and sign-ups are rate-limited, cookies are `Secure`, and other people's map pins are shown at an approximate spot (about 550 m).
+- There is no password reset yet, so ask friends to remember their passwords.
 
 ## Testing from other laptops (same network)
 

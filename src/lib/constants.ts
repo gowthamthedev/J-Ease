@@ -74,4 +74,6 @@ export const QUIZ_LENGTH = 5;
 export const QUIZ_PASS_MARK = 4;
 export const QUIZ_COOLDOWN_MS = 60_000;
 
-export const MAP_CENTER: [number, number] = [11.0168, 76.9558];
+/** Default map view: all of Tamil Nadu. */
+export const MAP_CENTER: [number, number] = [10.9, 78.4];
+export const MAP_ZOOM = 7;

@@ -1,5 +1,8 @@
 import { z } from "zod";
 import { REQUEST_MODES, URGENCIES, USER_MODES } from "@/lib/constants";
+import { SERVICE_AREA } from "@/lib/geo";
+
+const OUTSIDE_AREA = `J-Ease currently works in ${SERVICE_AREA.name}. Pick a location inside it.`;
 
 export const signupSchema = z.object({
   name: z.string().trim().min(2, "Enter your name.").max(60),
@@ -22,8 +25,8 @@ export const basicsSchema = z.object({
 
 export const locationSchema = z.object({
   locality: z.string().trim().min(1, "Pick your area."),
-  lat: z.number().min(10.7, "That location is outside Coimbatore.").max(11.35, "That location is outside Coimbatore."),
-  lng: z.number().min(76.7, "That location is outside Coimbatore.").max(77.3, "That location is outside Coimbatore."),
+  lat: z.number().min(SERVICE_AREA.minLat, OUTSIDE_AREA).max(SERVICE_AREA.maxLat, OUTSIDE_AREA),
+  lng: z.number().min(SERVICE_AREA.minLng, OUTSIDE_AREA).max(SERVICE_AREA.maxLng, OUTSIDE_AREA),
   radiusKm: z.number().min(1).max(30),
   mode: z.enum(USER_MODES),
 });

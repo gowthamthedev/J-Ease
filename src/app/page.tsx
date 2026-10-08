@@ -1,14 +1,12 @@
 import Link from "next/link";
 import { Search } from "lucide-react";
 import { CategoryIcon } from "@/components/CategoryIcon";
-import { ScoreMeter } from "@/components/ScoreMeter";
-import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { CATEGORIES } from "@/lib/constants";
 import { db } from "@/lib/db";
 import { TrendChips } from "@/components/RecommendedSection";
 import { findLocality } from "@/lib/geo";
-import { findDemoMatches, meterParts, summaryReasons } from "@/lib/matchQuery";
+import { HeroPanel } from "@/components/HeroPanel";
 import { trendingNear } from "@/lib/recommend";
 import { getCurrentUser } from "@/lib/session";
 
@@ -26,13 +24,11 @@ const STEPS = [
 export default async function Home() {
   const viewer = await getCurrentUser();
   const trendOrigin = viewer?.locality ? viewer : findLocality("Gandhipuram")!;
-  const trendArea = viewer?.locality || "Gandhipuram";
-  const [providerCount, completedCount, skillRows, preview, trending] = await Promise.all([
+  const trendArea = viewer?.locality || "Coimbatore";
+  const [providerCount, completedCount, skillRows, trending] = await Promise.all([
     db.user.count({ where: { skills: { some: {} } } }),
     db.serviceRequest.count({ where: { status: "COMPLETED" } }),
     db.userSkill.findMany({ select: { skill: { select: { category: true } } } }),
-    // The live engine ranking the showcase request, not a mock-up.
-    findDemoMatches(3),
     trendingNear(trendOrigin),
   ]);
   const perCategory = new Map<string, number>();
@@ -46,8 +42,8 @@ export default async function Home() {
             Someone two streets away can fix that.
           </h1>
           <p className="mt-5 max-w-lg text-lg text-muted">
-            J-Ease finds students and neighbours in Coimbatore who can teach, repair or build what you need, and
-            ranks them by skill, distance, free time and trust.
+            J-Ease finds students and neighbours across Tamil Nadu who can teach, repair or build what you need,
+            and ranks them by skill, distance, free time and trust.
           </p>
           <form action="/search" className="mt-8 flex max-w-lg gap-2">
             <label htmlFor="hero-q" className="sr-only">
@@ -79,29 +75,7 @@ export default async function Home() {
           </div>
         </div>
 
-        <div className="relative">
-          <div className="absolute -inset-3 -z-10 rotate-2 rounded-[28px] bg-loom-600" aria-hidden />
-          <div className="rounded-[var(--radius-panel)] border border-line bg-white p-5 shadow-xl">
-            <p className="text-sm text-muted">Live ranking for an example request</p>
-            <p className="font-display text-lg font-semibold">Beginner guitar lessons, Saturday 10 am</p>
-            <p className="text-sm text-muted">Near Peelamedu, budget ₹300/hr</p>
-            <ol className="mt-5 flex flex-col gap-4">
-              {preview.map((m, i) => (
-                <li key={m.candidate.userId}>
-                  <Link href={`/providers/${m.candidate.userId}`} className="group flex items-start gap-3">
-                    <span className="mt-2 w-4 text-sm font-semibold text-muted">{i + 1}</span>
-                    <Avatar name={m.candidate.name} />
-                    <div className="min-w-0 flex-1">
-                      <p className="font-semibold group-hover:text-loom-600">{m.candidate.name}</p>
-                      <p className="truncate text-xs text-muted">{summaryReasons(m, 3).join(", ")}</p>
-                      <ScoreMeter parts={meterParts(m)} score={m.score} className="mt-2" />
-                    </div>
-                  </Link>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </div>
+        <HeroPanel loggedIn={!!viewer} />
       </section>
 
       <section className="border-y border-line bg-white">

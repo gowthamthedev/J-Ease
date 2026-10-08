@@ -81,6 +81,10 @@ async function clearAll() {
 }
 
 async function main() {
+  // This wipes everything and loads fake people. Never let it touch real users.
+  if ((process.env.DATABASE_URL ?? "").includes("prod")) {
+    throw new Error("Refusing to load demo data into the production database. Use `npm run prod:setup` instead.");
+  }
   // WAL avoids a full disk sync on every insert, which makes seeding much faster.
   await db.$queryRawUnsafe("PRAGMA journal_mode = WAL");
   await db.$queryRawUnsafe("PRAGMA synchronous = NORMAL");

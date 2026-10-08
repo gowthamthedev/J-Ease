@@ -17,7 +17,7 @@ import { Panel, PanelTitle } from "@/components/ui/Panel";
 import { slotsToBlocks } from "@/lib/availability";
 import { LEVEL_LABELS, MODE_LABELS, type UserMode } from "@/lib/constants";
 import { db } from "@/lib/db";
-import { distanceKm, formatKm } from "@/lib/geo";
+import { approximate, distanceKm, formatKm } from "@/lib/geo";
 import { getCurrentUser } from "@/lib/session";
 
 export default async function ProviderPage(props: PageProps<"/providers/[id]">) {
@@ -42,6 +42,8 @@ export default async function ProviderPage(props: PageProps<"/providers/[id]">) 
   const isSelf = viewer?.id === person.id;
   const quizIds = isSelf ? await quizSkillIds() : new Set<string>();
   const trust = await trustFor(db, person.id);
+  // Others see an approximate spot; you see your exact pin.
+  const shownPoint = isSelf ? { lat: person.lat, lng: person.lng } : approximate(person);
   const distance = viewer && !isSelf ? distanceKm(viewer, person) : null;
   const firstName = person.name.split(" ")[0];
   const requestHref = (skillId?: string) =>
@@ -200,12 +202,12 @@ export default async function ProviderPage(props: PageProps<"/providers/[id]">) 
               <AreaMap
                 height={240}
                 markers={[
-                  { id: person.id, lat: person.lat, lng: person.lng, label: person.name, sublabel: person.locality, kind: "request" },
+                  { id: person.id, ...shownPoint, label: person.name, sublabel: person.locality, kind: "request" },
                   ...(viewer && !isSelf
                     ? [{ id: "viewer", lat: viewer.lat, lng: viewer.lng, label: "You", sublabel: viewer.locality, kind: "origin" as const }]
                     : []),
                 ]}
-                circle={{ lat: person.lat, lng: person.lng, radiusKm: person.radiusKm }}
+                circle={{ ...shownPoint, radiusKm: person.radiusKm }}
               />
             </Panel>
           )}

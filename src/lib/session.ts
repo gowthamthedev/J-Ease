@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 import { db } from "@/lib/db";
 
-type SessionData = { userId?: string };
+type SessionData = { userId?: string; v?: number };
 
 function sessionOptions() {
   const password = process.env.SESSION_SECRET;
@@ -26,7 +26,9 @@ export async function getSession() {
 
 export async function startSession(userId: string) {
   const session = await getSession();
+  const user = await db.user.findUnique({ where: { id: userId }, select: { sessionVersion: true } });
   session.userId = userId;
+  session.v = user?.sessionVersion ?? 0;
   await session.save();
 }
 
@@ -39,9 +41,11 @@ export async function endSession() {
 export const getCurrentUser = cache(async () => {
   const session = await getSession();
   if (!session.userId) return null;
-  return db.user.findUnique({
+  const user = await db.user.findUnique({
     where: { id: session.userId },
     select: {
+      sessionVersion: true,
+      avatarVersion: true,
       id: true,
       name: true,
       email: true,
@@ -54,6 +58,9 @@ export const getCurrentUser = cache(async () => {
       trustScore: true,
     },
   });
+  // Sessions from before a password reset are no longer valid.
+  if (!user || (session.v ?? 0) !== user.sessionVersion) return null;
+  return user;
 });
 
 export type CurrentUser = NonNullable<Awaited<ReturnType<typeof getCurrentUser>>>;

@@ -15,7 +15,19 @@ export const loginSchema = z.object({
   password: z.string().min(1, "Enter your password."),
 });
 
-export type FormState = { error?: string; ok?: boolean } | undefined;
+export const forgotSchema = z.object({
+  email: z.email("Enter a valid email address.").trim().toLowerCase(),
+});
+
+export const resetSchema = z
+  .object({
+    token: z.string().min(20, "This reset link isn't valid. Request a new one."),
+    password: z.string().min(6, "Use at least 6 characters for your password.").max(100),
+    confirm: z.string(),
+  })
+  .refine((d) => d.password === d.confirm, { message: "The two passwords don't match.", path: ["confirm"] });
+
+export type FormState = { error?: string; ok?: boolean; message?: string; devLink?: string } | undefined;
 
 export const basicsSchema = z.object({
   name: z.string().trim().min(2, "Enter your name.").max(60),

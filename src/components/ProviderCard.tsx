@@ -27,7 +27,7 @@ export function ProviderCard({
           {rank !== undefined && (
             <span className="mt-2.5 w-5 shrink-0 text-center font-display text-sm font-bold text-muted">{rank}</span>
           )}
-          <Avatar name={c.name} />
+          <Avatar name={c.name} userId={c.userId} version={c.avatarVersion} />
           <div className="min-w-0 flex-1">
             <Link href={`/providers/${c.userId}`} className="font-semibold hover:text-loom-600">
               {c.name}

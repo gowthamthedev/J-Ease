@@ -8,8 +8,24 @@ import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
  */
 const PRIVATE_NETWORKS = ["192.168.*.*", "10.*.*.*", "172.*.*.*"];
 
+const base: NextConfig = {
+  // The service worker must always be re-checked so app updates reach installed users.
+  async headers() {
+    return [
+      {
+        source: "/sw.js",
+        headers: [
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+          { key: "Content-Type", value: "application/javascript; charset=utf-8" },
+          { key: "Service-Worker-Allowed", value: "/" },
+        ],
+      },
+    ];
+  },
+};
+
 export default function config(phase: string): NextConfig {
-  if (phase !== PHASE_DEVELOPMENT_SERVER) return {};
+  if (phase !== PHASE_DEVELOPMENT_SERVER) return base;
 
   // Development server only:
   // - 127.0.0.1 is the local browser preview, which proxies from a random port
@@ -17,6 +33,7 @@ export default function config(phase: string): NextConfig {
   //   ("127.0.0.1:<any port>"), otherwise login and every form are rejected.
   // - Private network ranges let teammates on the same network load dev assets.
   return {
+    ...base,
     allowedDevOrigins: ["127.0.0.1", ...PRIVATE_NETWORKS],
     experimental: {
       serverActions: { allowedOrigins: ["127.0.0.*"] },

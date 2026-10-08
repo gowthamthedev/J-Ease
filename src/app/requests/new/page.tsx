@@ -14,7 +14,7 @@ export default async function NewRequestPage(props: PageProps<"/requests/new">) 
   const [skills, provider] = await Promise.all([
     db.skill.findMany({ select: { id: true, name: true, category: true }, orderBy: [{ category: "asc" }, { name: "asc" }] }),
     providerParam && providerParam !== user.id
-      ? db.user.findUnique({ where: { id: providerParam }, select: { id: true, name: true, headline: true } })
+      ? db.user.findUnique({ where: { id: providerParam }, select: { id: true, name: true, headline: true, avatarVersion: true } })
       : null,
   ]);
 
@@ -28,7 +28,7 @@ export default async function NewRequestPage(props: PageProps<"/requests/new">) 
       </p>
       {provider && (
         <div className="mb-4 flex items-center gap-3 rounded-[var(--radius-panel)] border border-loom-100 bg-loom-50 p-4">
-          <Avatar name={provider.name} />
+          <Avatar name={provider.name} userId={provider.id} version={provider.avatarVersion} />
           <div>
             <p className="text-sm text-muted">Sending to</p>
             <p className="font-semibold">{provider.name}</p>

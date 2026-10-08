@@ -59,7 +59,7 @@ export async function Navbar() {
               {/* Keyed by user so switching demo personas resets the bell. */}
               <NotificationBell key={user.id} initialUnread={unread} />
               <Link href={`/providers/${user.id}`} className="flex shrink-0 items-center gap-2" title="Your public profile">
-                <Avatar name={user.name} size="sm" />
+                <Avatar name={user.name} userId={user.id} version={user.avatarVersion} size="sm" />
                 <span className="hidden text-sm font-medium lg:inline">{user.name.split(" ")[0]}</span>
               </Link>
               <form action={logout} className="hidden sm:block">

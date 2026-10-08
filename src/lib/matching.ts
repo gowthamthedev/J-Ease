@@ -69,6 +69,8 @@ export type MatchRequest = {
 export type Candidate = {
   userId: string;
   name: string;
+  /** Profile photo version (0 = none), for avatar URLs. */
+  avatarVersion?: number;
   headline: string;
   locality: string;
   lat: number;

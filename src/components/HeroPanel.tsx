@@ -29,7 +29,7 @@ export async function HeroPanel({ loggedIn }: { loggedIn: boolean }) {
             <li key={m.candidate.userId}>
               <Link href={`/providers/${m.candidate.userId}`} className="group flex items-start gap-3">
                 <span className="mt-2 w-4 text-sm font-semibold text-muted">{i + 1}</span>
-                <Avatar name={m.candidate.name} />
+                <Avatar name={m.candidate.name} userId={m.candidate.userId} version={m.candidate.avatarVersion} />
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold group-hover:text-loom-600">{m.candidate.name}</p>
                   <p className="truncate text-xs text-muted">{summaryReasons(m, 3).join(", ")}</p>
@@ -80,7 +80,7 @@ export async function HeroPanel({ loggedIn }: { loggedIn: boolean }) {
           return (
             <li key={h.id}>
               <Link href={`/providers/${h.id}`} className="group flex items-start gap-3">
-                <Avatar name={h.name} />
+                <Avatar name={h.name} userId={h.id} version={h.avatarVersion} />
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold group-hover:text-loom-600">{h.name}</p>
                   <p className="truncate text-xs text-muted">

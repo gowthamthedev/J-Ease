@@ -14,6 +14,7 @@ async function query(client: PrismaClient, where: Prisma.UserSkillWhereInput, ex
     ({ user, skill: s, ...us }): Candidate => ({
       userId: user.id,
       name: user.name,
+      avatarVersion: user.avatarVersion,
       headline: user.headline,
       locality: user.locality,
       lat: user.lat,

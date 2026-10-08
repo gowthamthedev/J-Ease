@@ -25,6 +25,10 @@ model User {
   onboarded      Boolean  @default(false)
   // Showcase profile created for demos. Behaves like a user but replies automatically.
   isSample       Boolean  @default(false)
+  // Bumped on every new profile photo (cache-busting for /api/avatar/[id]?v=).
+  avatarVersion  Int      @default(0)
+  // Bumped on password reset; sessions carrying an older value are rejected.
+  sessionVersion Int      @default(0)
   trustScore     Float    @default(0)
   ratingAvg      Float    @default(0)
   ratingCount    Int      @default(0)
@@ -42,6 +46,45 @@ model User {
   reviewsReceived  Review[]         @relation("ReviewsReceived")
   endorsementsMade Endorsement[]
   notifications    Notification[]
+  avatar           Avatar?
+  photos           WorkPhoto[]
+  passwordResets   PasswordReset[]
+}
+
+// Images live in their own tables so ordinary user queries never load them.
+model Avatar {
+  userId    String   @id
+  data      Bytes
+  type      String // image/webp | image/jpeg | image/png
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model WorkPhoto {
+  id        String   @id @default(cuid())
+  userId    String
+  data      Bytes
+  type      String
+  caption   String   @default("")
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model PasswordReset {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique // sha256 of the emailed token; the token itself is never stored
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 model Skill {

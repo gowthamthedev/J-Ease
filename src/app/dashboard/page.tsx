@@ -36,7 +36,7 @@ type Row = {
 
 export default async function DashboardPage(props: PageProps<"/dashboard">) {
   const user = await requireUser("/dashboard");
-  const { tab } = await props.searchParams;
+  const { tab, done } = await props.searchParams;
 
   const [me, myRequests, invites, jobs, unreviewed] = await Promise.all([
     db.user.findUniqueOrThrow({
@@ -128,6 +128,11 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
 
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8 sm:px-6">
+      {done === "password" && (
+        <p role="status" className="rounded-[var(--radius-field)] bg-leaf-50 px-4 py-3 text-sm text-leaf-700">
+          Your password has been changed and you&apos;re logged in. Other devices have been signed out.
+        </p>
+      )}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-3xl font-bold">Hi, {user.name.split(" ")[0]}</h1>

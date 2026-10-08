@@ -78,10 +78,10 @@ export default async function RequestPage(props: PageProps<"/requests/[id]">) {
     where: { id },
     include: {
       skill: true,
-      seeker: { select: { id: true, name: true, headline: true, locality: true } },
-      provider: { select: { id: true, name: true, headline: true, locality: true, trustScore: true } },
-      matches: { include: { provider: { select: { id: true, name: true, headline: true } } }, orderBy: { createdAt: "asc" } },
-      reviews: { include: { reviewer: { select: { name: true } } }, orderBy: { createdAt: "asc" } },
+      seeker: { select: { id: true, name: true, headline: true, locality: true, avatarVersion: true } },
+      provider: { select: { id: true, name: true, headline: true, locality: true, trustScore: true, avatarVersion: true } },
+      matches: { include: { provider: { select: { id: true, name: true, headline: true, avatarVersion: true } } }, orderBy: { createdAt: "asc" } },
+      reviews: { include: { reviewer: { select: { id: true, name: true, avatarVersion: true } } }, orderBy: { createdAt: "asc" } },
       endorsements: { select: { endorserId: true } },
     },
   });
@@ -282,7 +282,7 @@ export default async function RequestPage(props: PageProps<"/requests/[id]">) {
             <ul className="mt-3 flex flex-col gap-3">
               {request.reviews.map((r) => (
                 <li key={r.id} className="flex gap-3">
-                  <Avatar name={r.reviewer.name} size="sm" />
+                  <Avatar name={r.reviewer.name} userId={r.reviewer.id} version={r.reviewer.avatarVersion} size="sm" />
                   <div>
                     <p className="flex flex-wrap items-center gap-2 text-sm">
                       <span className="font-semibold">{r.reviewerId === user.id ? "You" : r.reviewer.name}</span>
@@ -333,7 +333,7 @@ export default async function RequestPage(props: PageProps<"/requests/[id]">) {
           <ul className="mt-3 divide-y divide-line">
             {offers.map((m) => (
               <li key={m.id} className="flex flex-wrap items-center gap-3 py-3">
-                <Avatar name={m.provider.name} size="sm" />
+                <Avatar name={m.provider.name} userId={m.provider.id} version={m.provider.avatarVersion} size="sm" />
                 <div className="min-w-0 flex-1">
                   <Link href={`/providers/${m.provider.id}`} className="font-medium hover:text-loom-600">
                     {m.provider.name}
@@ -360,7 +360,7 @@ export default async function RequestPage(props: PageProps<"/requests/[id]">) {
               .filter((m) => m.status !== "OFFERED")
               .map((m) => (
                 <li key={m.id} className="flex items-center gap-3 py-3">
-                  <Avatar name={m.provider.name} size="sm" />
+                  <Avatar name={m.provider.name} userId={m.provider.id} version={m.provider.avatarVersion} size="sm" />
                   <div className="min-w-0 flex-1">
                     <Link href={`/providers/${m.provider.id}`} className="font-medium hover:text-loom-600">
                       {m.provider.name}
@@ -499,10 +499,10 @@ function StepHeader({ icon, children }: { icon: ReactNode; children: ReactNode }
   );
 }
 
-function PersonLine({ label, person }: { label: string; person: { id: string; name: string; headline: string; locality: string } }) {
+function PersonLine({ label, person }: { label: string; person: { id: string; name: string; headline: string; locality: string; avatarVersion: number } }) {
   return (
     <div className="mt-4 flex items-center gap-3 border-t border-line pt-4">
-      <Avatar name={person.name} size="sm" />
+      <Avatar name={person.name} userId={person.id} version={person.avatarVersion} size="sm" />
       <p className="text-sm">
         <span className="text-muted">{label}: </span>
         <Link href={`/providers/${person.id}`} className="font-semibold hover:text-loom-600">

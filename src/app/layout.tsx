@@ -1,7 +1,8 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Instrument_Sans, Montserrat } from "next/font/google";
 import { Navbar } from "@/components/Navbar";
 import { Logo } from "@/components/Logo";
+import { PwaSetup } from "@/components/PwaSetup";
 import "./globals.css";
 
 const bricolage = Bricolage_Grotesque({
@@ -25,6 +26,16 @@ export const metadata: Metadata = {
   title: "J-Ease · Jobs Made Easy",
   description:
     "Find people near you in Tamil Nadu who can teach, fix, design or help, matched by skill, distance, free time and trust.",
+  applicationName: "J-Ease",
+  appleWebApp: { capable: true, title: "J-Ease", statusBarStyle: "default" },
+  formatDetection: { telephone: false },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#1128a6",
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -45,6 +56,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </p>
           </div>
         </footer>
+        <PwaSetup />
       </body>
     </html>
   );

@@ -2,9 +2,12 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
+import { MailCheck } from "lucide-react";
 import { login, signup } from "@/actions/auth";
+import { requestPasswordReset, resetPassword } from "@/actions/passwordReset";
 import { Button } from "@/components/ui/Button";
 import { Field, Input } from "@/components/ui/Field";
+import { PasswordInput } from "@/components/ui/PasswordInput";
 
 function FormError({ message }: { message?: string }) {
   if (!message) return null;
@@ -24,9 +27,14 @@ export function LoginForm({ next }: { next?: string }) {
       <Field label="Email" htmlFor="email">
         <Input id="email" name="email" type="email" autoComplete="email" required />
       </Field>
-      <Field label="Password" htmlFor="password">
-        <Input id="password" name="password" type="password" autoComplete="current-password" required />
-      </Field>
+      <div>
+        <Field label="Password" htmlFor="password">
+          <PasswordInput id="password" name="password" autoComplete="current-password" required />
+        </Field>
+        <Link href="/forgot-password" className="mt-1.5 inline-block text-sm font-medium text-loom-600 hover:underline">
+          Forgot password?
+        </Link>
+      </div>
       <Button type="submit" size="lg" disabled={pending}>
         {pending ? "Logging in…" : "Log in"}
       </Button>
@@ -52,7 +60,7 @@ export function SignupForm() {
         <Input id="email" name="email" type="email" autoComplete="email" required />
       </Field>
       <Field label="Password" htmlFor="password" hint="At least 6 characters.">
-        <Input id="password" name="password" type="password" autoComplete="new-password" minLength={6} required />
+        <PasswordInput id="password" name="password" autoComplete="new-password" minLength={6} required />
       </Field>
       <Button type="submit" size="lg" disabled={pending}>
         {pending ? "Creating account…" : "Create account"}
@@ -63,6 +71,69 @@ export function SignupForm() {
           Log in
         </Link>
       </p>
+    </form>
+  );
+}
+
+export function ForgotPasswordForm() {
+  const [state, action, pending] = useActionState(requestPasswordReset, undefined);
+  if (state?.ok) {
+    return (
+      <div className="flex flex-col gap-4">
+        <div role="status" className="flex gap-3 rounded-[var(--radius-field)] bg-leaf-50 px-3 py-3 text-sm text-leaf-700">
+          <MailCheck className="mt-0.5 size-5 shrink-0" />
+          <p>{state.message}</p>
+        </div>
+        {state.devLink && (
+          <p className="break-all rounded-[var(--radius-field)] border border-dashed border-line px-3 py-2 text-xs text-muted">
+            Email isn&apos;t set up on this computer, so here is the link (development only):{" "}
+            <Link href={state.devLink.replace(/^https?:\/\/[^/]+/, "")} className="font-semibold text-loom-600 hover:underline">
+              open reset page
+            </Link>
+          </p>
+        )}
+        <Link href="/login" className="text-center text-sm font-semibold text-loom-600 hover:underline">
+          Back to log in
+        </Link>
+      </div>
+    );
+  }
+  return (
+    <form action={action} className="flex flex-col gap-4">
+      <FormError message={state?.error} />
+      <Field label="Email" htmlFor="email" hint="We'll email you a link to choose a new password.">
+        <Input id="email" name="email" type="email" autoComplete="email" required />
+      </Field>
+      <Button type="submit" size="lg" disabled={pending}>
+        {pending ? "Sending…" : "Send reset link"}
+      </Button>
+      <Link href="/login" className="text-center text-sm font-semibold text-loom-600 hover:underline">
+        Back to log in
+      </Link>
+    </form>
+  );
+}
+
+export function ResetPasswordForm({ token }: { token: string }) {
+  const [state, action, pending] = useActionState(resetPassword, undefined);
+  return (
+    <form action={action} className="flex flex-col gap-4">
+      <input type="hidden" name="token" value={token} />
+      <FormError message={state?.error} />
+      <Field label="New password" htmlFor="password" hint="At least 6 characters.">
+        <PasswordInput id="password" name="password" autoComplete="new-password" minLength={6} required />
+      </Field>
+      <Field label="Confirm new password" htmlFor="confirm">
+        <PasswordInput id="confirm" name="confirm" autoComplete="new-password" minLength={6} required />
+      </Field>
+      <Button type="submit" size="lg" disabled={pending}>
+        {pending ? "Saving…" : "Save new password"}
+      </Button>
+      {state?.error && (
+        <Link href="/forgot-password" className="text-center text-sm font-semibold text-loom-600 hover:underline">
+          Request a new link
+        </Link>
+      )}
     </form>
   );
 }

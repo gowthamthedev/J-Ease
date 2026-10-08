@@ -1,3 +1,5 @@
+import Link from "next/link";
+import Image from "next/image";
 import { notFound } from "next/navigation";
 import { formatDistanceToNow } from "date-fns";
 import { BadgeCheck, CalendarCheck, MapPin, PartyPopper, Pencil, Route } from "lucide-react";
@@ -28,13 +30,14 @@ export default async function ProviderPage(props: PageProps<"/providers/[id]">) 
     include: {
       skills: { include: { skill: true }, orderBy: { level: "desc" } },
       availability: true,
+      photos: { select: { id: true, caption: true }, orderBy: { createdAt: "asc" } },
     },
   });
   if (!person) notFound();
 
   const reviews = await db.review.findMany({
     where: { revieweeId: id, request: { providerId: id } },
-    include: { reviewer: { select: { name: true } }, request: { select: { skill: { select: { name: true } } } } },
+    include: { reviewer: { select: { id: true, name: true, avatarVersion: true } }, request: { select: { skill: { select: { name: true } } } } },
     orderBy: { createdAt: "desc" },
     take: 6,
   });
@@ -61,7 +64,7 @@ export default async function ProviderPage(props: PageProps<"/providers/[id]">) 
       )}
 
       <section className="flex flex-col gap-6 rounded-[var(--radius-panel)] border border-line bg-white p-6 sm:flex-row sm:items-center">
-        <Avatar name={person.name} size="xl" />
+        <Avatar name={person.name} userId={person.id} version={person.avatarVersion} size="xl" />
         <div className="min-w-0 flex-1">
           <h1 className="text-3xl font-bold">{person.name}</h1>
           {person.headline && <p className="mt-1 text-muted">{person.headline}</p>}
@@ -150,6 +153,31 @@ export default async function ProviderPage(props: PageProps<"/providers/[id]">) 
             )}
           </Panel>
 
+          {(person.photos.length > 0 || isSelf) && (
+            <Panel>
+              <PanelTitle>Work photos</PanelTitle>
+              {person.photos.length === 0 ? (
+                <p className="mt-2 text-sm text-muted">
+                  Show people what you do.{" "}
+                  <Link href="/profile/edit#photos" className="font-semibold text-loom-600 hover:underline">
+                    Add up to 4 photos
+                  </Link>
+                </p>
+              ) : (
+                <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  {person.photos.map((p) => (
+                    <li key={p.id}>
+                      <a href={`/api/photos/${p.id}`} target="_blank" rel="noopener" className="block overflow-hidden rounded-[var(--radius-field)] border border-line">
+                        <Image src={`/api/photos/${p.id}`} alt={p.caption || `Work by ${person.name}`} width={240} height={240} unoptimized className="aspect-square w-full object-cover transition hover:scale-105" />
+                      </a>
+                      {p.caption && <p className="mt-1 truncate text-xs text-muted">{p.caption}</p>}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Panel>
+          )}
+
           <Panel>
             <PanelTitle>Reviews</PanelTitle>
             {reviews.length === 0 ? (
@@ -158,7 +186,7 @@ export default async function ProviderPage(props: PageProps<"/providers/[id]">) 
               <ul className="mt-3 flex flex-col gap-4">
                 {reviews.map((r) => (
                   <li key={r.id} className="flex gap-3">
-                    <Avatar name={r.reviewer.name} size="sm" />
+                    <Avatar name={r.reviewer.name} userId={r.reviewer.id} version={r.reviewer.avatarVersion} size="sm" />
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-x-2 text-sm">
                         <span className="font-semibold">{r.reviewer.name}</span>

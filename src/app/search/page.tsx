@@ -17,7 +17,7 @@ const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
 export default async function SearchPage(props: PageProps<"/search">) {
   const [params, viewer] = await Promise.all([props.searchParams, getCurrentUser()]);
   const f = parseSearchParams(params);
-  const { results, skills, origin, unmatchedQuery } = await runSearch(f, viewer);
+  const { results, elsewhere, skills, origin, unmatchedQuery } = await runSearch(f, viewer);
 
   const showMap = params.view === "map";
   // Same search, other view: keep every current filter in the URL.
@@ -170,7 +170,28 @@ export default async function SearchPage(props: PageProps<"/search">) {
             </p>
           )}
 
-          {results.length === 0 ? (
+          {results.length === 0 && elsewhere.length > 0 ? (
+            <section className="flex flex-col gap-3">
+              <div className="rounded-[var(--radius-field)] bg-turmeric-50 px-4 py-3 text-sm text-turmeric-700">
+                Nobody within {f.km} km of {origin.name} matches. Here are the closest people offering{" "}
+                {skills.length === 1 ? skills[0].name : "this"} anywhere in Tamil Nadu. Many also help online.
+              </div>
+              <ol className="flex flex-col gap-3">
+                {elsewhere.map((r) => (
+                  <li key={r.candidate.userId}>
+                    <ProviderCard
+                      result={r}
+                      actions={
+                        <LinkButton href={`/providers/${r.candidate.userId}`} variant="secondary" size="sm">
+                          Profile
+                        </LinkButton>
+                      }
+                    />
+                  </li>
+                ))}
+              </ol>
+            </section>
+          ) : results.length === 0 ? (
             <div className="flex flex-col items-center gap-3 rounded-[var(--radius-panel)] border border-dashed border-line bg-white px-6 py-14 text-center">
               <SearchX className="size-8 text-muted" />
               <p className="font-semibold">

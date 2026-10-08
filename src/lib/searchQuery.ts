@@ -8,6 +8,8 @@ import type { CurrentUser } from "@/lib/session";
 
 export type SearchOutcome = {
   results: MatchResult[];
+  /** Closest matches beyond the distance limit, shown when nothing is nearby. */
+  elsewhere: MatchResult[];
   skills: SkillDoc[];
   origin: LatLng & { name: string; isViewer: boolean };
   unmatchedQuery: boolean;
@@ -53,8 +55,25 @@ export async function runSearch(f: SearchFilters, viewer: CurrentUser | null): P
     if (r && (!best.has(c.userId) || r.score > best.get(c.userId)!.score)) best.set(c.userId, r);
   }
 
+  const results = applySearchFilters([...best.values()], f);
+
+  // Nobody nearby: show the closest people anywhere in Tamil Nadu instead of a dead end.
+  let elsewhere: MatchResult[] = [];
+  if (results.length === 0 && (f.q || f.cat) && skills.length > 0) {
+    const far = new Map<string, MatchResult>();
+    for (const c of candidates) {
+      const r = scoreCandidate(
+        { skillId: c.skill.skillId, text: f.q, lat: origin.lat, lng: origin.lng, mode: "IN_PERSON", durationMin: 60, urgency: "NORMAL", maxKm: 1000, seekerId: viewer?.id },
+        { ...c, radiusKm: 1000, mode: c.mode === "ONLINE" ? "BOTH" : c.mode },
+      );
+      if (r && (!far.has(c.userId) || r.distanceKm < far.get(c.userId)!.distanceKm)) far.set(c.userId, r);
+    }
+    elsewhere = [...far.values()].sort((a, b) => a.distanceKm - b.distanceKm).slice(0, 5);
+  }
+
   return {
-    results: applySearchFilters([...best.values()], f),
+    results,
+    elsewhere,
     skills: f.q || f.cat ? skills : [],
     origin,
     unmatchedQuery: !!f.q && skills.length === 0,

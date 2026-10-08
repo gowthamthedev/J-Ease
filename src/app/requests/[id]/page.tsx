@@ -7,6 +7,7 @@ import {
   Check,
   CircleAlert,
   CircleCheck,
+  HandHelping,
   Hourglass,
   IndianRupee,
   MapPin,
@@ -16,7 +17,7 @@ import {
   ThumbsUp,
   X,
 } from "lucide-react";
-import { inviteProvider } from "@/actions/requests";
+import { inviteProvider, offerHelp } from "@/actions/requests";
 import { endorseSkill } from "@/actions/reviews";
 import { ActionButton } from "@/components/ActionButton";
 import { ChatPanel } from "@/components/ChatPanel";
@@ -65,6 +66,7 @@ const FLASH: Record<string, string> = {
   completed: "Confirmed as completed. Leave a review below.",
   cancelled: "Request cancelled. Anyone you'd contacted has been told.",
   endorsed: "Thanks! Your endorsement now counts toward their verification.",
+  offered: "Offer sent. You'll be notified if they accept.",
 };
 
 export default async function RequestPage(props: PageProps<"/requests/[id]">) {
@@ -105,6 +107,10 @@ export default async function RequestPage(props: PageProps<"/requests/[id]">) {
   const providerFirst = request.provider?.name.split(" ")[0] ?? "";
 
   const chatOpen = (isSeeker || isProvider) && !!request.provider && CHAT_STATUSES.includes(status);
+  const offersThisSkill =
+    !isSeeker && !myMatch && status === "OPEN"
+      ? !!(await db.userSkill.findUnique({ where: { userId_skillId: { userId: user.id, skillId: request.skillId } } }))
+      : false;
   const messages = chatOpen ? await listMessages(request.id) : [];
 
   // Opening the request counts as reading its notifications.
@@ -440,13 +446,27 @@ export default async function RequestPage(props: PageProps<"/requests/[id]">) {
       )}
 
       {!isSeeker && !isProvider && !myMatch && (
-        <Panel className="text-sm text-muted">
-          This request is open. If you offer {request.skill.name}, you can offer to help from your dashboard.
-          <div className="mt-3">
-            <LinkButton href="/dashboard" variant="secondary" size="sm">
-              Go to dashboard
-            </LinkButton>
-          </div>
+        <Panel className="flex flex-wrap items-center justify-between gap-3 text-sm">
+          {offersThisSkill ? (
+            <>
+              <span className="text-muted">
+                You offer {request.skill.name}. Let {seekerFirst} know you can help; they&apos;ll see your match score.
+              </span>
+              <form action={offerHelp}>
+                <input type="hidden" name="requestId" value={request.id} />
+                <Button type="submit">
+                  <HandHelping className="size-4" /> Offer to help
+                </Button>
+              </form>
+            </>
+          ) : (
+            <>
+              <span className="text-muted">This request is open. Add {request.skill.name} to your profile to offer help.</span>
+              <LinkButton href="/profile/edit" variant="secondary" size="sm">
+                Edit profile
+              </LinkButton>
+            </>
+          )}
         </Panel>
       )}
     </main>

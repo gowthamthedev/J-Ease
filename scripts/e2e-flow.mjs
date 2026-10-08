@@ -138,6 +138,31 @@ check(`notifications created (${notes.length})`, notes.length >= 5);
 const dash = await arjun.html("/dashboard?tab=jobs");
 check("Arjun's dashboard lists the job as completed", dash.includes("Beginner guitar lessons") && dash.includes("Completed"));
 
+// Recommendations
+const meena = new Client();
+await meena.login("meena@jease.test");
+const meenaRecs = await meena.html("/dashboard?tab=for-you");
+check("Meena is recommended the blouse alteration request", meenaRecs.includes("Blouse alteration before a wedding"));
+const arjunRecs = await arjun.html("/dashboard?tab=for-you");
+check("Arjun is recommended Senthil's guitar request", arjunRecs.includes("Guitar basics on weekends"));
+const priyaRecs = await priya.html("/dashboard?tab=for-you");
+check("Priya sees 'people like you also booked'", priyaRecs.includes("People like you also booked") && priyaRecs.includes("also booked"));
+check("trending shows on the landing page", (await priya.html("/")).includes("Trending near"));
+
+// Provider offers → seeker accepts
+const guitarOpen = await db.serviceRequest.findFirst({ where: { title: "Guitar basics on weekends", status: "OPEN" } });
+const offerPage = `/requests/${guitarOpen.id}`;
+res = await arjun.submit("/dashboard?tab=for-you", `value="${guitarOpen.id}"`);
+check("Arjun offers to help", (await db.match.findFirst({ where: { requestId: guitarOpen.id, providerId: arjunRow.id } }))?.status === "OFFERED");
+res = await arjun.submit(offerPage, 'name="requestId"');
+check("offering twice isn't possible (no offer button)", res === null || decodeURIComponent(res.headers.get("location") ?? "").includes("already"));
+const senthil = new Client();
+await senthil.login("senthil@jease.test");
+check("Senthil sees the offer", (await senthil.html(offerPage)).includes("People offering to help"));
+await senthil.submit(offerPage, 'value="ACCEPT_OFFER"');
+const accepted = await db.serviceRequest.findUnique({ where: { id: guitarOpen.id } });
+check("Senthil accepts → Arjun is the provider", accepted.status === "ACCEPTED" && accepted.providerId === arjunRow.id);
+
 // Skill verification quiz
 async function takeQuiz(client, userSkillId, pickAnswer) {
   const path = `/verify/${userSkillId}`;

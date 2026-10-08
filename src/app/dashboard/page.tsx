@@ -2,6 +2,7 @@ import Link from "next/link";
 import { format, formatDistanceToNow } from "date-fns";
 import { BellRing, ChevronRight, Plus, Search } from "lucide-react";
 import { CategoryIcon } from "@/components/CategoryIcon";
+import { RecommendedSection } from "@/components/RecommendedSection";
 import { RatingSummary } from "@/components/Stars";
 import { TrustScoreRing } from "@/components/TrustScoreRing";
 import { Badge, type BadgeTone } from "@/components/ui/Badge";
@@ -78,7 +79,7 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
     })),
   ];
 
-  const activeTab = tab === "jobs" || tab === "requests" ? tab : invites.length > 0 || (me._count.skills > 0 && myRequests.length === 0) ? "jobs" : "requests";
+  const activeTab = tab === "jobs" || tab === "requests" || tab === "for-you" ? tab : invites.length > 0 || (me._count.skills > 0 && myRequests.length === 0) ? "jobs" : "requests";
 
   const requestRows: Row[] = [...myRequests]
     .sort((a, b) => Number(ACTIVE.includes(b.status as RequestStatus)) - Number(ACTIVE.includes(a.status as RequestStatus)))
@@ -194,9 +195,12 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
           tabs={[
             { key: "requests", label: "My requests", href: "/dashboard?tab=requests", count: toConfirm.length },
             { key: "jobs", label: "Jobs for me", href: "/dashboard?tab=jobs", count: invites.length },
+            { key: "for-you", label: "Recommended", href: "/dashboard?tab=for-you" },
           ]}
         />
-        {rows.length === 0 ? (
+        {activeTab === "for-you" ? (
+          <RecommendedSection user={user} hasSkills={me._count.skills > 0} />
+        ) : rows.length === 0 ? (
           <div className="mt-4 rounded-[var(--radius-panel)] border border-dashed border-line bg-white p-8 text-center text-sm text-muted">
             {activeTab === "jobs" ? (
               me._count.skills > 0 ? (

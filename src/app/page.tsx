@@ -6,7 +6,11 @@ import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { CATEGORIES } from "@/lib/constants";
 import { db } from "@/lib/db";
+import { TrendChips } from "@/components/RecommendedSection";
+import { findLocality } from "@/lib/geo";
 import { findDemoMatches, meterParts, summaryReasons } from "@/lib/matchQuery";
+import { trendingNear } from "@/lib/recommend";
+import { getCurrentUser } from "@/lib/session";
 
 const EXAMPLE_SEARCHES = ["guitar lessons", "fan repair", "resume review", "maths tuition", "blouse stitching"];
 
@@ -20,12 +24,16 @@ const STEPS = [
 ];
 
 export default async function Home() {
-  const [providerCount, completedCount, skillRows, preview] = await Promise.all([
+  const viewer = await getCurrentUser();
+  const trendOrigin = viewer?.locality ? viewer : findLocality("Gandhipuram")!;
+  const trendArea = viewer?.locality || "Gandhipuram";
+  const [providerCount, completedCount, skillRows, preview, trending] = await Promise.all([
     db.user.count({ where: { skills: { some: {} } } }),
     db.serviceRequest.count({ where: { status: "COMPLETED" } }),
     db.userSkill.findMany({ select: { skill: { select: { category: true } } } }),
     // The live engine ranking the showcase request, not a mock-up.
     findDemoMatches(3),
+    trendingNear(trendOrigin),
   ]);
   const perCategory = new Map<string, number>();
   for (const row of skillRows) perCategory.set(row.skill.category, (perCategory.get(row.skill.category) ?? 0) + 1);
@@ -131,6 +139,14 @@ export default async function Home() {
           ))}
         </div>
       </section>
+
+      {trending.trends.length > 0 && (
+        <section className="mx-auto w-full max-w-6xl px-4 pb-16 sm:px-6">
+          <h2 className="text-2xl font-bold">Trending near {trendArea}</h2>
+          <p className="mb-4 mt-1 text-sm text-muted">Most requested within 5 km in the last {trending.days} days.</p>
+          <TrendChips trends={trending.trends} />
+        </section>
+      )}
 
       <section className="bg-loom-700 text-white">
         <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6">

@@ -169,6 +169,31 @@ async function sendInvite(requestId: string, providerId: string, seekerId: strin
   return null;
 }
 
+/** A provider volunteers for an open request; the seeker can then accept the offer. */
+export async function offerHelp(formData: FormData) {
+  const user = await requireActionUser();
+  const requestId = String(formData.get("requestId") ?? "");
+  const page = `/requests/${requestId}`;
+  const request = await db.serviceRequest.findUnique({ where: { id: requestId }, include: { matches: true } });
+  if (!request) redirect("/dashboard");
+
+  const fail = (msg: string) => redirect(`${page}?error=${encodeURIComponent(msg)}`);
+  if (request.seekerId === user.id) fail("You can't offer to help with your own request.");
+  if (request.status !== "OPEN") fail("This request is no longer open.");
+  if (request.matches.some((m) => m.providerId === user.id)) fail("You're already part of this request.");
+
+  const match = (await matchesForRequest(request)).find((m) => m.candidate.userId === user.id && m.exactSkill);
+  if (!match) fail("You can only offer help for skills on your profile, within your travel distance.");
+
+  await db.match.create({
+    data: { requestId, providerId: user.id, score: match!.score, breakdown: breakdownJson(match!), initiatedBy: "PROVIDER", status: "OFFERED" },
+  });
+  await notify(request.seekerId, `${user.name.split(" ")[0]} offered to help with “${request.title}”`, page);
+  revalidatePath(page);
+  revalidatePath("/dashboard");
+  redirect(`${page}?done=offered`);
+}
+
 export async function inviteProvider(formData: FormData) {
   const user = await requireActionUser();
   const requestId = String(formData.get("requestId") ?? "");

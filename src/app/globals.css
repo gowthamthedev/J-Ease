@@ -1,0 +1,73 @@
+@import "tailwindcss";
+
+@theme {
+  --color-paper: #f6f7f9;
+  --color-ink: #1a1c29;
+  --color-muted: #5d6275;
+  --color-line: #e2e4ec;
+
+  --color-loom-50: #f0f0fb;
+  --color-loom-100: #e1e0f6;
+  --color-loom-200: #c4c1ee;
+  --color-loom-400: #7b75d2;
+  --color-loom-500: #4c45ae;
+  --color-loom-600: #2e2a85;
+  --color-loom-700: #25226c;
+  --color-loom-800: #1c1a52;
+
+  --color-turmeric-50: #fdf6e6;
+  --color-turmeric-100: #fbe9bd;
+  --color-turmeric-400: #f0b740;
+  --color-turmeric-500: #e9a21b;
+  --color-turmeric-700: #9c6a0c;
+
+  --color-leaf-50: #e9f6f1;
+  --color-leaf-100: #c9eadd;
+  --color-leaf-500: #1e7a5f;
+  --color-leaf-700: #135642;
+
+  --color-chili-50: #fdeeee;
+  --color-chili-500: #c8382e;
+
+  --font-display: var(--font-bricolage);
+  --font-sans: var(--font-instrument);
+
+  --radius-field: 10px;
+  --radius-panel: 16px;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans), system-ui, sans-serif;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display), system-ui, sans-serif;
+  letter-spacing: -0.015em;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-loom-500);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Woven thread texture used by the match meter */
+.weave {
+  background-image: repeating-linear-gradient(
+    135deg,
+    rgb(255 255 255 / 0.22) 0 3px,
+    transparent 3px 7px
+  );
+}

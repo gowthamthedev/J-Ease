@@ -1,0 +1,31 @@
+# J-Ease
+
+J-Ease helps people in Coimbatore find neighbours and students who can teach, fix, design or help with something nearby. It was built for HACKNOVA 2026 (problem HN-WEB-02, Intelligent Local Skill & Service Exchange).
+
+Here's how it works: you create a profile, search for a skill or post a request, and get a ranked list of matches. You send the request, the provider accepts, you chat, the job gets done, and both of you rate each other. Each match shows why it ranked where it did: skill fit, distance, availability overlap, trust score, verification and price.
+
+## Run it locally
+
+Requires Node.js 20 or newer.
+
+```bash
+npm install
+cp .env.example .env        # then set SESSION_SECRET to a long random string
+npm run db:reset            # creates the SQLite database and loads demo data
+npm run dev                 # http://localhost:3000
+```
+
+## Useful scripts
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Starts the app in development mode |
+| `npm run db:reset` | Wipes the local database and reloads the demo data |
+| `npm run test` | Runs the unit tests (matching, reputation, availability, request flow) |
+| `npm run typecheck` | TypeScript check |
+| `npm run lint` | ESLint |
+| `npm run build` | Production build |
+
+## Tech
+
+Next.js (App Router) · TypeScript · Prisma with SQLite · Tailwind CSS · Leaflet with OpenStreetMap tiles · Vitest

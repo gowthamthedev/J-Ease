@@ -1,0 +1,20 @@
+<!-- BEGIN:nextjs-agent-rules -->
+
+# This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+# J-Ease project notes
+
+- Stack: Next.js 16.3 (App Router, Turbopack), React 19.2, Prisma 6 + SQLite, Tailwind 4, Vitest 4.
+- Verify after changes: `npm run typecheck`, `npm run lint`, `npm run test`, `npm run build`.
+- Reset demo data: `npm run db:reset` (wipes the local `prisma/dev.db` only).
+- UI kit is hand-written in `src/components/ui/` (no shadcn); all code, copy and seed content are original. Plagiarism checks apply.
+- Pin new dependencies to versions published at least 7 days ago (`--save-exact`).
+- Theme tokens live in `src/app/globals.css` (`loom` = brand blue, #1128a6 is loom-600; `turmeric` accent, `leaf` green, `chili` red, `ink`/`muted`/`line`/`paper`).
+- Brand: tagline "Jobs Made Easy.", logo files in `public/brand/`, SVG mark in `src/components/Logo.tsx` and `src/app/icon.svg`. The "ease" wordmark uses Montserrat (`font-brand`).
+- Every Server Action must check the session user and role (`requireUser()`).

@@ -2,6 +2,11 @@
 // Needs DATABASE_URL + DATABASE_URL_UNPOOLED (added by the Neon integration) and SESSION_SECRET.
 import { spawnSync } from "node:child_process";
 
+// Accept either Neon-style or Vercel Postgres-style variable names (same mapping as src/lib/dbEnv.ts).
+const env = process.env;
+env.DATABASE_URL ||= env.POSTGRES_PRISMA_URL || env.POSTGRES_URL || "";
+env.DATABASE_URL_UNPOOLED ||= env.POSTGRES_URL_NON_POOLING || env.POSTGRES_URL_NO_SSL || env.DATABASE_URL;
+
 const required = ["DATABASE_URL", "DATABASE_URL_UNPOOLED", "SESSION_SECRET"];
 const missing = required.filter((k) => !process.env[k]);
 if (missing.length) {

@@ -81,34 +81,24 @@ Every seeded account uses the password **`demo123`**. You can also switch with t
 
 Run `npm run db:reset` before each rehearsal. It takes about 4 seconds and is safe while the server is running.
 
-## Going live (real users, public link)
+## Live site: https://jease.vercel.app
 
-The public site runs from this laptop as a **separate production server with its own database** (`prisma/prod.db`, real users only). The demo dev server and its seeded data on port 3000 stay untouched.
+Real users only. It's hosted on **Vercel** with a **Neon Postgres** database (Singapore), and stays online when the laptop is off.
 
-**One-time setup**
-1. Create `.env.production.local` (git-ignored):
-   ```
-   DATABASE_URL="file:./prod.db"
-   SESSION_SECRET="<a different long random string>"
-   DEMO_MODE="false"
-   ```
-2. Download `cloudflared-windows-amd64.exe` from Cloudflare's GitHub releases, verify its SHA-256 against the release notes, and save it as `../tools/cloudflared.exe` (or set `CLOUDFLARED` to its path).
-3. `npm run prod:setup` creates `prod.db` and loads only the skills catalog and quiz questions (no people).
-
-**Each time you go live** (three terminals, leave them running):
-```bash
-npm run prod:build     # after any code change
-npm run prod:start     # http://localhost:3001
-npm run prod:tunnel    # prints the public https://….trycloudflare.com link
-```
-
-**Good to know**
-- The quick-tunnel link **changes every time the tunnel restarts**. Share the new one. A permanent address needs a free Cloudflare account and a domain.
-- The site is only up while the laptop is on, awake and online.
-- `npm run prod:backup` writes a consistent snapshot to `backups/` even while the site runs. Back up before demos.
-- `npm run db:reset` and the demo seed **refuse to touch `prod.db`**. `prod:setup` is safe to re-run and never deletes users.
-- On the public site, the demo menu is off, logins and sign-ups are rate-limited, cookies are `Secure`, and other people's map pins are shown at an approximate spot (about 550 m).
+- **Deploys automatically** on every push to `main`. The build (`scripts/vercel-build.mjs`) applies database migrations, loads the skills catalog and quiz questions (safe to re-run, never deletes users), then builds Next.js.
+- **Two databases, one data model.** The laptop keeps SQLite for the offline demo. Vercel uses `prisma/postgres/schema.prisma`, which is generated from `prisma/schema.prisma` by `npm run pg:schema`. A unit test fails if they drift. After changing the models, run `npm run pg:schema` and add a new Postgres migration folder under `prisma/postgres/migrations/` (generate its SQL with `prisma migrate diff`).
+- **Environment variables (Vercel → Settings):** `SESSION_SECRET` and `DEMO_MODE=false` set by hand. `DATABASE_URL`, `DATABASE_URL_UNPOOLED` and related variables are added by the Neon integration.
+- **Backups:** Neon keeps restore history for the database (Vercel → Storage → jease-db).
+- On the live site, the demo menu is off, logins and sign-ups are rate-limited, cookies are `Secure`, and other people's map pins are shown at an approximate spot (about 550 m).
 - There is no password reset yet, so ask friends to remember their passwords.
+
+### Backup option: serve from the laptop (Cloudflare tunnel)
+
+If the hosted site is ever unavailable, the laptop can serve a separate real-data copy (`prisma/prod.db`) through a temporary public link:
+
+1. One time: create `.env.production.local` with `DATABASE_URL="file:./prod.db"`, its own `SESSION_SECRET` and `DEMO_MODE="false"`. Put a checksum-verified `cloudflared.exe` at `../tools/cloudflared.exe`, then run `npm run prod:setup`.
+2. Each time, in three terminals: `npm run prod:build`, `npm run prod:start` (port 3001), then `npm run prod:tunnel`, which prints a random https://….trycloudflare.com link. The link changes on every restart.
+3. `npm run prod:backup` snapshots `prod.db` to `backups/`. The demo seed and `db:reset` refuse to touch `prod.db`.
 
 ## Testing from other laptops (same network)
 

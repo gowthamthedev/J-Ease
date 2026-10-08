@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 import { Check, LocateFixed, Plus, Trash2 } from "lucide-react";
 import { saveAvailability, saveBasics, saveLocation, saveSkills } from "@/actions/profile";
 import { AvailabilityGrid } from "@/components/AvailabilityGrid";
+import { AreaMap } from "@/components/map/AreaMap";
 import { Button } from "@/components/ui/Button";
 import { Field, Input, Select, Textarea } from "@/components/ui/Field";
 import { cn } from "@/lib/cn";
@@ -206,6 +207,31 @@ export function ProfileWizard({
               <Button variant="secondary" onClick={locateMe}>
                 <LocateFixed className="size-4" /> Use my location
               </Button>
+            </div>
+
+            <div>
+              <p className="mb-1.5 text-sm font-medium">Fine-tune your spot</p>
+              <AreaMap
+                height={260}
+                center={[draft.lat, draft.lng]}
+                zoom={13}
+                markers={
+                  draft.locality
+                    ? [{ id: "me", lat: draft.lat, lng: draft.lng, label: "You", sublabel: draft.locality, kind: "request" }]
+                    : []
+                }
+                circle={draft.locality ? { lat: draft.lat, lng: draft.lng, radiusKm: draft.radiusKm } : undefined}
+                onPick={(p) => {
+                  if (p.lat < 10.7 || p.lat > 11.35 || p.lng < 76.7 || p.lng > 77.3) {
+                    return setError("That spot is outside Coimbatore. Pick a point inside the city.");
+                  }
+                  setError(undefined);
+                  setDraft((d) => ({ ...d, ...p, locality: nearestLocality(p).name }));
+                }}
+              />
+              <p className="mt-1.5 text-xs text-muted">
+                Click the map to move your pin. Only an approximate area is shown to others.
+              </p>
             </div>
 
             <Field

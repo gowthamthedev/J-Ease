@@ -65,6 +65,46 @@ h3 {
   }
 }
 
+/* Map pins: a teardrop with the match score inside */
+.jease-pin {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  border: 2px solid #fff;
+  box-shadow: 0 2px 6px rgb(10 24 101 / 0.35);
+  font: 700 12px/1 var(--font-sans), system-ui, sans-serif;
+  color: #fff;
+}
+.jease-pin > * {
+  transform: rotate(45deg);
+}
+.jease-pin--high {
+  background: var(--color-leaf-500);
+}
+.jease-pin--mid {
+  background: var(--color-turmeric-500);
+  color: var(--color-ink);
+}
+.jease-pin--low {
+  background: var(--color-loom-400);
+}
+.jease-pin--request {
+  background: var(--color-chili-500);
+  font-size: 15px;
+}
+.jease-pin--origin {
+  background: var(--color-loom-700);
+  width: 22px;
+  height: 22px;
+}
+.leaflet-container {
+  font-family: var(--font-sans), system-ui, sans-serif;
+}
+
 /* Woven thread texture used by the match meter */
 .weave {
   background-image: repeating-linear-gradient(

@@ -20,6 +20,8 @@ import { inviteProvider } from "@/actions/requests";
 import { endorseSkill } from "@/actions/reviews";
 import { ActionButton } from "@/components/ActionButton";
 import { ChatPanel } from "@/components/ChatPanel";
+import { AreaMap } from "@/components/map/AreaMap";
+import { providerMarkers } from "@/lib/mapMarkers";
 import { CategoryIcon } from "@/components/CategoryIcon";
 import { ProviderCard } from "@/components/ProviderCard";
 import { RatingForm } from "@/components/RatingForm";
@@ -376,6 +378,15 @@ export default async function RequestPage(props: PageProps<"/requests/[id]">) {
               waiting at once ({pendingInvites} waiting now).
             </p>
           </div>
+          {ranked.length > 0 && request.mode === "IN_PERSON" && (
+            <AreaMap
+              height={300}
+              markers={[
+                { id: "request", lat: request.lat, lng: request.lng, label: "Your request", sublabel: request.locality, kind: "request" },
+                ...providerMarkers(ranked),
+              ]}
+            />
+          )}
           {ranked.length === 0 ? (
             <Panel className="text-center text-sm text-muted">
               Nobody nearby offers this yet. Try an online session instead, or check back later.

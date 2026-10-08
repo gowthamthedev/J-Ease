@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { formatDistanceToNow } from "date-fns";
 import { CalendarCheck, MapPin, PartyPopper, Pencil, Route } from "lucide-react";
 import { AvailabilityGrid } from "@/components/AvailabilityGrid";
+import { AreaMap } from "@/components/map/AreaMap";
 import { CategoryIcon } from "@/components/CategoryIcon";
 import { RatingSummary, Stars } from "@/components/Stars";
 import { TrustScoreRing } from "@/components/TrustScoreRing";
@@ -174,6 +175,24 @@ export default async function ProviderPage(props: PageProps<"/providers/[id]">) 
               <AvailabilityGrid value={slotsToBlocks(person.availability)} readOnly />
             </div>
           </Panel>
+          {person.locality && (
+            <Panel>
+              <PanelTitle>Area</PanelTitle>
+              <p className="mb-3 mt-1 text-sm text-muted">
+                Around {person.locality}. The circle shows how far {isSelf ? "you" : firstName} will travel.
+              </p>
+              <AreaMap
+                height={240}
+                markers={[
+                  { id: person.id, lat: person.lat, lng: person.lng, label: person.name, sublabel: person.locality, kind: "request" },
+                  ...(viewer && !isSelf
+                    ? [{ id: "viewer", lat: viewer.lat, lng: viewer.lng, label: "You", sublabel: viewer.locality, kind: "origin" as const }]
+                    : []),
+                ]}
+                circle={{ lat: person.lat, lng: person.lng, radiusKm: person.radiusKm }}
+              />
+            </Panel>
+          )}
         </div>
       </div>
     </main>

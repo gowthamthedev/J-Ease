@@ -1,6 +1,8 @@
 import Link from "next/link";
-import { SearchX, SlidersHorizontal } from "lucide-react";
+import { List, Map as MapIcon, SearchX, SlidersHorizontal } from "lucide-react";
 import { ProviderCard } from "@/components/ProviderCard";
+import { AreaMap } from "@/components/map/AreaMap";
+import { providerMarkers } from "@/lib/mapMarkers";
 import { Button, LinkButton } from "@/components/ui/Button";
 import { Field, Input, Select } from "@/components/ui/Field";
 import { DAY_FULL_NAMES } from "@/lib/availability";
@@ -16,6 +18,15 @@ export default async function SearchPage(props: PageProps<"/search">) {
   const [params, viewer] = await Promise.all([props.searchParams, getCurrentUser()]);
   const f = parseSearchParams(params);
   const { results, skills, origin, unmatchedQuery } = await runSearch(f, viewer);
+
+  const showMap = params.view === "map";
+  // Same search, other view: keep every current filter in the URL.
+  const viewHref = (view: "list" | "map") => {
+    const qs = new URLSearchParams();
+    for (const [k, v] of Object.entries(params)) if (typeof v === "string" && k !== "view") qs.set(k, v);
+    if (view === "map") qs.set("view", "map");
+    return `/search?${qs}`;
+  };
 
   const requestHref = (providerId: string, skillId: string) =>
     viewer
@@ -114,6 +125,21 @@ export default async function SearchPage(props: PageProps<"/search">) {
                 </>
               )}
             </div>
+            <div className="flex items-center gap-3">
+            <div className="flex rounded-[var(--radius-field)] border border-line bg-white p-0.5 text-sm" role="group" aria-label="View">
+              {(["list", "map"] as const).map((v) => (
+                <Link
+                  key={v}
+                  href={viewHref(v)}
+                  aria-current={(v === "map") === showMap ? "true" : undefined}
+                  className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 font-medium ${(v === "map") === showMap ? "bg-loom-600 text-white" : "text-muted hover:text-ink"}`}
+                >
+                  {v === "map" ? <MapIcon className="size-4" /> : <List className="size-4" />}
+                  {v === "map" ? "Map" : "List"}
+                </Link>
+              ))}
+            </div>
+            {showMap && <input type="hidden" name="view" value="map" />}
             <label className="flex items-center gap-2 text-sm">
               <span className="text-muted">Sort by</span>
               <Select name="sort" defaultValue={f.sort} className="h-9 w-40">
@@ -124,7 +150,19 @@ export default async function SearchPage(props: PageProps<"/search">) {
                 ))}
               </Select>
             </label>
+            </div>
           </div>
+
+          {showMap && results.length > 0 && (
+            <AreaMap
+              height={420}
+              markers={[
+                { id: "origin", lat: origin.lat, lng: origin.lng, label: origin.isViewer ? "You" : origin.name, kind: "origin" },
+                ...providerMarkers(results),
+              ]}
+              circle={f.mode === "IN_PERSON" ? { lat: origin.lat, lng: origin.lng, radiusKm: f.km } : undefined}
+            />
+          )}
 
           {!viewer && (
             <p className="rounded-[var(--radius-field)] bg-loom-50 px-3 py-2 text-sm text-loom-700">

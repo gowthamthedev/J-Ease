@@ -626,14 +626,9 @@ h3 {
   display: block;
   width: 100%;
 }
-wistia-player.hero-wistia[media-id="u076ev0rjz"]:not(:defined) {
-  display: block;
-  background: center / contain no-repeat url("https://fast.wistia.com/embed/medias/u076ev0rjz/swatch");
-  filter: blur(5px);
-  padding-top: 56.25%;
-}
-wistia-player.hero-wistia:defined {
-  filter: none;
+/* The facade box (HeroWistia) fixes the 16:9 size; the poster shows until the player upgrades. */
+wistia-player.hero-wistia:not(:defined) {
+  visibility: hidden;
 }
 
 @keyframes bell-ring {

@@ -7,6 +7,21 @@ export const CATEGORIES = [
   "Lifestyle",
   "Languages",
   "Career",
+  "Software & Data",
+  "Health & Care",
+  "Beauty & Grooming",
+  "Sports & Fitness",
+  "Vehicles",
+  "Events & Celebrations",
+  "Pets & Animals",
+  "Farming & Garden",
+  "Business & Finance",
+  "Legal & Paperwork",
+  "Cleaning & Moving",
+  "Writing & Translation",
+  "Arts & Crafts",
+  "Dance",
+  "Kids & Family",
 ] as const;
 export type Category = (typeof CATEGORIES)[number];
 

@@ -65,6 +65,9 @@ export default async function ProviderPage(props: PageProps<"/providers/[id]">) 
         <div className="min-w-0 flex-1">
           <h1 className="text-3xl font-bold">{person.name}</h1>
           {person.headline && <p className="mt-1 text-muted">{person.headline}</p>}
+          {person.isSample && (
+            <p className="mt-1 text-xs text-muted">Showcase profile for the J-Ease demo. Replies automatically.</p>
+          )}
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted">
             <span className="inline-flex items-center gap-1">
               <MapPin className="size-4" /> {person.locality || "Area not set"}

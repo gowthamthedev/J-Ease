@@ -28,6 +28,8 @@ model User {
   radiusKm       Float    @default(8)
   mode           String   @default("BOTH") // IN_PERSON | ONLINE | BOTH
   onboarded      Boolean  @default(false)
+  // Showcase profile created for demos. Behaves like a user but replies automatically.
+  isSample       Boolean  @default(false)
   trustScore     Float    @default(0)
   ratingAvg      Float    @default(0)
   ratingCount    Int      @default(0)

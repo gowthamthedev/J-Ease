@@ -9,6 +9,7 @@ import { notify } from "@/lib/notify";
 import { breakdownJson, loadRequestSnapshot, matchesForRequest, parseLocalDate } from "@/lib/requests";
 import { ACTIONS, canPerform, nextStatus, type RequestAction } from "@/lib/requestMachine";
 import { requireActionUser } from "@/lib/session";
+import * as showcase from "@/lib/showcase";
 import { recomputeUserStats } from "@/lib/stats";
 import { firstIssue, requestSchema, type FormState } from "@/lib/validators";
 import { parseTime } from "@/lib/availability";
@@ -77,6 +78,7 @@ export async function act(formData: FormData) {
     case "MARK_DONE":
       await db.serviceRequest.update({ where: { id: requestId }, data: { status } });
       await notify(request.seekerId, `${firstName} marked “${request.title}” as done. Please confirm.`, page);
+      await showcase.afterMarkDone(requestId);
       break;
     case "CONFIRM":
       await db.serviceRequest.update({ where: { id: requestId }, data: { status, completedAt: now } });
@@ -166,6 +168,7 @@ async function sendInvite(requestId: string, providerId: string, seekerId: strin
     },
   });
   await notify(providerId, `${seekerName} invited you to help with “${request.title}”`, `/requests/${requestId}`);
+  await showcase.afterInvite(requestId, providerId);
   return null;
 }
 
@@ -189,6 +192,7 @@ export async function offerHelp(formData: FormData) {
     data: { requestId, providerId: user.id, score: match!.score, breakdown: breakdownJson(match!), initiatedBy: "PROVIDER", status: "OFFERED" },
   });
   await notify(request.seekerId, `${user.name.split(" ")[0]} offered to help with “${request.title}”`, page);
+  await showcase.afterOffer(requestId, user.id);
   revalidatePath(page);
   revalidatePath("/dashboard");
   redirect(`${page}?done=offered`);

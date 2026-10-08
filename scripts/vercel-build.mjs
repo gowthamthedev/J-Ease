@@ -25,8 +25,11 @@ const steps = [
   ["npx", ["prisma", "generate", "--schema", schema]],
   ["npx", ["prisma", "migrate", "deploy", "--schema", schema]],
   ["npx", ["tsx", "prisma/seed-catalog.ts"]],
+  // One-off: set SEED_SHOWCASE=yes on Vercel to (re)load the showcase profiles, then remove it.
+  ...(env.SEED_SHOWCASE === "yes" ? [["npx", ["tsx", "prisma/showcase/run.ts"]]] : []),
   ["npx", ["next", "build"]],
 ];
+if (env.SEED_SHOWCASE === "yes") env.SHOWCASE_CONFIRM = "yes";
 
 for (const [cmd, args] of steps) {
   console.log(`\n▶ ${cmd} ${args.join(" ")}`);

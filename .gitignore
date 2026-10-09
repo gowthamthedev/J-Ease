@@ -42,3 +42,7 @@ npm-debug.log*
 # Local tools and scratch files
 /tools/
 /shadow-check.db
+
+# Pitch deck generator: dependencies and output stay local
+/deck/node_modules/
+/deck/out/

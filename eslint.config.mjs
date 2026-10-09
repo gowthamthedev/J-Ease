@@ -14,6 +14,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Separate Remotion project for the launch video.
     "video/**",
+    // Pitch deck generator (plain Node script).
+    "deck/**",
   ]),
 ]);
 

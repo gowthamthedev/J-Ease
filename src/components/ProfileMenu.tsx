@@ -131,7 +131,7 @@ export function ProfileMenu({ user }: { user: MenuUser }) {
           ref={panel}
           role="dialog"
           aria-label="Account"
-          className="absolute right-0 z-50 mt-2 w-[min(20rem,calc(100vw-1.5rem))] origin-top-right animate-pop-in overflow-hidden rounded-[var(--radius-panel)] border border-line bg-surface shadow-[0_24px_60px_-20px_rgb(13_20_70/0.35)] dark:shadow-[0_24px_60px_-16px_rgb(0_0_0/0.75)]"
+          className="absolute right-0 z-50 mt-2 max-h-[calc(100dvh-5rem)] w-[min(20rem,calc(100vw-1.5rem))] origin-top-right animate-pop-in overflow-y-auto overscroll-contain rounded-[var(--radius-panel)] border border-line bg-surface shadow-[0_24px_60px_-20px_rgb(13_20_70/0.35)] dark:shadow-[0_24px_60px_-16px_rgb(0_0_0/0.75)]"
         >
           <div className="flex items-center gap-3 border-b border-line bg-gradient-to-br from-loom-50 to-transparent px-4 py-3.5">
             <Avatar name={user.name} userId={user.id} version={user.avatarVersion} size="md" />

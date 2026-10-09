@@ -105,7 +105,9 @@ export function NotificationBell({ initialUnread }: { initialUnread: number }) {
       </button>
 
       {open && (
-        <div className="absolute right-0 z-50 mt-2 w-[min(20rem,calc(100vw-1.5rem))] origin-top-right animate-pop-in overflow-hidden rounded-[var(--radius-panel)] border border-line bg-surface shadow-[0_24px_60px_-20px_rgb(13_20_70/0.35)] dark:shadow-[0_24px_60px_-16px_rgb(0_0_0/0.75)]">
+        // Phones: a full-width panel just under the top bar (the bell isn't at the screen edge, so a
+        // right-aligned dropdown would run off the left side). Larger screens: a dropdown under the bell.
+        <div className="fixed inset-x-3 top-[4.5rem] z-50 origin-top animate-pop-in overflow-hidden rounded-[var(--radius-panel)] border border-line bg-surface shadow-[0_24px_60px_-20px_rgb(13_20_70/0.35)] sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-80 sm:origin-top-right dark:shadow-[0_24px_60px_-16px_rgb(0_0_0/0.75)]">
           <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
             <p className="text-sm font-semibold">Notifications</p>
             {unread > 0 && (
@@ -114,7 +116,7 @@ export function NotificationBell({ initialUnread }: { initialUnread: number }) {
               </button>
             )}
           </div>
-          <ul className="max-h-96 overflow-y-auto">
+          <ul className="max-h-[min(24rem,60vh)] overflow-y-auto overscroll-contain">
             {items === null && <li className="px-4 py-6 text-center text-sm text-muted">Loading…</li>}
             {items?.length === 0 && (
               <li className="px-4 py-6 text-center text-sm text-muted">

@@ -46,3 +46,6 @@ npm-debug.log*
 # Pitch deck generator: dependencies and output stay local
 /deck/node_modules/
 /deck/out/
+
+# stray local databases
+*.db
